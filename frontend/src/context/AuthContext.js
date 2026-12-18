@@ -1,0 +1,152 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { apiRequest, getStoredToken, setStoredToken } from "../api/client";
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [initialized, setInitialized] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [health, setHealth] = useState(null);
+  const [backendError, setBackendError] = useState(null);
+  const [devices, setDevices] = useState([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState("");
+  const [theme, setTheme] = useState(() => {
+    if (typeof window !== "undefined") {
+      return window.localStorage.getItem("sp_theme") || "dark";
+    }
+    return "dark";
+  });
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("dark", theme === "dark");
+      window.localStorage.setItem("sp_theme", theme);
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
+
+  const refreshHealthAndStatus = useCallback(async () => {
+    try {
+      const [healthData, authStatus] = await Promise.all([
+        apiRequest("/api/v1/health"),
+        apiRequest("/api/v1/auth/status"),
+      ]);
+      setHealth(healthData);
+      setInitialized(Boolean(authStatus.initialized));
+      setBackendError(null);
+      return authStatus;
+    } catch (err) {
+      setBackendError(err.message);
+      setHealth(null);
+      return null;
+    }
+  }, []);
+
+  const refreshDevices = useCallback(async () => {
+    if (!getStoredToken()) return [];
+    try {
+      const res = await apiRequest("/api/v1/devices");
+      const list = res.devices || [];
+      setDevices(list);
+      setSelectedDeviceId((prev) => {
+        if (prev && list.some((d) => d.id === prev)) return prev;
+        return list.length > 0 ? list[0].id : "";
+      });
+      return list;
+    } catch (_err) {
+      return [];
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function bootstrap() {
+      setLoading(true);
+      await refreshHealthAndStatus();
+      const token = getStoredToken();
+      if (token) {
+        try {
+          const profile = await apiRequest("/api/v1/auth/me");
+          if (active) {
+            setUser(profile.user);
+            await refreshDevices();
+          }
+        } catch (_err) {
+          setStoredToken(null);
+          if (active) setUser(null);
+        }
+      }
+      if (active) setLoading(false);
+    }
+    bootstrap();
+    return () => {
+      active = false;
+    };
+  }, [refreshHealthAndStatus, refreshDevices]);
+
+  const setupInitialAdmin = async (username, password, fullName) => {
+    const res = await apiRequest("/api/v1/auth/setup", {
+      method: "POST",
+      body: JSON.stringify({ username, password, full_name: fullName }),
+    });
+    setStoredToken(res.access_token);
+    setUser(res.user);
+    setInitialized(true);
+    await refreshHealthAndStatus();
+    await refreshDevices();
+    return res;
+  };
+
+  const login = async (username, password) => {
+    const res = await apiRequest("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    });
+    setStoredToken(res.access_token);
+    setUser(res.user);
+    await refreshHealthAndStatus();
+    await refreshDevices();
+    return res;
+  };
+
+  const logout = () => {
+    setStoredToken(null);
+    setUser(null);
+    setDevices([]);
+    setSelectedDeviceId("");
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        initialized,
+        loading,
+        health,
+        backendError,
+        devices,
+        selectedDeviceId,
+        setSelectedDeviceId,
+        theme,
+        toggleTheme,
+        setupInitialAdmin,
+        login,
+        logout,
+        refreshHealthAndStatus,
+        refreshDevices,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+  return ctx;
+}
