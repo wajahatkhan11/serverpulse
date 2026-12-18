@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Copy, Save, Terminal } from "lucide-react";
+import { Copy, ExternalLink, Monitor, Save, Terminal } from "lucide-react";
 import { apiRequest, getApiBaseUrl, setApiBaseUrl } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -158,6 +158,36 @@ export function OnboardingPage() {
           </div>
         </Panel>
       </div>
+
+      <Panel
+        title="3. ServerPulse Tauri Desktop Application (Hybrid Local & Remote Client)"
+        subtitle="Native Windows desktop shell reusing the React monitoring UI via Tauri v2"
+        className="mt-5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div className="space-y-1 max-w-2xl text-slate-600 dark:text-slate-400">
+            <p className="font-medium text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+              <Monitor className="w-4 h-4 text-blue-600" />
+              <span>Hybrid Desktop Architecture</span>
+            </p>
+            <p>
+              The ServerPulse desktop client (<code className="font-mono">desktop/src-tauri</code>) packages this exact
+              React dashboard into a lightweight native WebView2 binary capable of switching between a local
+              Standalone FastAPI instance (<code className="font-mono">http://127.0.0.1:8000</code>) and any remote
+              ServerPulse server.
+            </p>
+          </div>
+          <a
+            href="https://github.com/wajahatkhan11/serverpulse/actions/workflows/tauri-desktop-build.yml"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium shrink-0"
+          >
+            <span>Download Windows Desktop Build</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+      </Panel>
     </div>
   );
 }
