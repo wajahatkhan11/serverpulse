@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: serverpulse
+  labels:
+    app.kubernetes.io/name: serverpulse
+    app.kubernetes.io/managed-by: jenkins

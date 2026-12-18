@@ -1,0 +1,90 @@
+services:
+  serverpulse-backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    image: serverpulse-backend:${SERVERPULSE_IMAGE_TAG:-1.0.0}
+    container_name: serverpulse-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      SERVERPULSE_ENV: production
+      SERVERPULSE_MODE: centralized
+      SERVERPULSE_DB_PATH: /data/serverpulse.db
+      SERVERPULSE_JWT_SECRET: ${SERVERPULSE_JWT_SECRET:?Set SERVERPULSE_JWT_SECRET in environment}
+      SERVERPULSE_ENROLLMENT_KEY: ${SERVERPULSE_ENROLLMENT_KEY:-}
+      SERVERPULSE_CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:30080
+    volumes:
+      - serverpulse_sqlite_data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  serverpulse-frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    image: serverpulse-frontend:${SERVERPULSE_IMAGE_TAG:-1.0.0}
+    container_name: serverpulse-frontend
+    restart: unless-stopped
+    depends_on:
+      serverpulse-backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: serverpulse-prometheus
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - serverpulse_prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 384M
+
+  grafana:
+    image: grafana/grafana-oss:11.3.1
+    container_name: serverpulse-grafana
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-wajahat}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in environment}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - serverpulse_grafana_data:/var/lib/grafana
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 384M
+
+volumes:
+  serverpulse_sqlite_data:
+  serverpulse_prometheus_data:
+  serverpulse_grafana_data:

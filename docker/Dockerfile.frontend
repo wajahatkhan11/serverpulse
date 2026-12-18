@@ -1,0 +1,28 @@
+# Multi-stage Production Build for ServerPulse React Web Dashboard
+
+FROM node:20-alpine AS builder
+
+WORKDIR /build
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY frontend/ ./
+# Empty REACT_APP_API_BASE_URL makes browser calls relative to Nginx reverse proxy (/api/v1/*, /ws/live)
+ENV REACT_APP_API_BASE_URL=""
+RUN npm run build
+
+FROM nginx:1.27-alpine
+
+LABEL org.opencontainers.image.title="ServerPulse Frontend" \
+      org.opencontainers.image.authors="Wajahat"
+
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /build/build /usr/share/nginx/html
+
+EXPOSE 80
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=5s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1:80/ || exit 1
+
+CMD ["nginx", "-g", "daemon off;"]
