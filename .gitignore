@@ -1,0 +1,57 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# SQLite Databases & Runtime Data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+backend/data/
+quarantine/
+
+# Node / React Frontend
+node_modules/
+frontend/node_modules/
+frontend/build/
+frontend/coverage/
+tests/e2e/node_modules/
+playwright-report/
+test-results/
+npm-debug.log*
+
+# Desktop / Tauri / Rust
+desktop/src-tauri/target/
+Cargo.lock
+
+# Java / Maven
+java-component/target/
+*.class
+*.jar
+*.war
+
+# Environment & Secrets (NEVER COMMIT SECRETS)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.secret
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
