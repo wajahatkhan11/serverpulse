@@ -9,9 +9,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { apiRequest, formatBytes, formatRate, formatTimestamp, formatUptime } from "../api/client";
+import { OctagonX, RefreshCw, Search } from "lucide-react";
+import { apiRequest, formatBytes, formatRate, formatUptime } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import {
+  ConfirmDialog,
   EmptyState,
   ErrorBanner,
   LoadingState,
@@ -23,7 +25,7 @@ import {
 } from "../components/DesignSystem";
 
 function useActiveDeviceDetail() {
-  const { selectedDeviceId } = useAuth();
+  const { selectedDeviceId, liveTick } = useAuth();
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(Boolean(selectedDeviceId));
   const [error, setError] = useState(null);
@@ -34,7 +36,6 @@ function useActiveDeviceDetail() {
       setLoading(false);
       return;
     }
-    setLoading(true);
     setError(null);
     try {
       const res = await apiRequest(`/api/v1/devices/${selectedDeviceId}`);
@@ -48,7 +49,7 @@ function useActiveDeviceDetail() {
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, liveTick]);
 
   return { selectedDeviceId, detail, loading, error, reload: load };
 }
@@ -57,13 +58,13 @@ function NoDeviceSelectedState() {
   return (
     <EmptyState
       title="No Target Host Selected"
-      description="Register a host and run the ServerPulse local monitoring agent to inspect live hardware telemetry."
+      description="Click 'Sample Local Machine' on Overview or register an agent via Agent Onboarding to inspect live hardware telemetry."
       action={
         <Link
-          to="/onboarding"
+          to="/"
           className="inline-block px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
         >
-          Enroll Host Agent
+          Go to Overview
         </Link>
       }
     />
@@ -195,7 +196,10 @@ export function MemoryPage() {
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <MetricTile label="Total RAM" value={snap ? formatBytes(snap.ram_total_bytes) : dev.total_ram_bytes ? formatBytes(dev.total_ram_bytes) : null} />
+            <MetricTile
+              label="Total RAM"
+              value={snap ? formatBytes(snap.ram_total_bytes) : dev.total_ram_bytes ? formatBytes(dev.total_ram_bytes) : null}
+            />
             <MetricTile label="Used RAM" value={snap ? formatBytes(snap.ram_used_bytes) : null} />
             <MetricTile label="Available RAM" value={snap ? formatBytes(snap.ram_available_bytes) : null} />
             <MetricTile label="RAM Utilization" value={snap ? `${snap.ram_percent.toFixed(1)}%` : null} />
@@ -215,7 +219,14 @@ export function MemoryPage() {
                     <XAxis dataKey="time" tick={{ fontSize: 11 }} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
                     <Tooltip />
-                    <Area type="monotone" dataKey="ram_percent" stroke="#2563eb" fill="#2563eb" fillOpacity={0.15} name="RAM %" />
+                    <Area
+                      type="monotone"
+                      dataKey="ram_percent"
+                      stroke="#2563eb"
+                      fill="#2563eb"
+                      fillOpacity={0.15}
+                      name="RAM %"
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -250,9 +261,9 @@ export function StoragePage() {
           {smartStatus?.available ? `Detected (${smartStatus.binary})` : "Not Installed on Server Host"}
         </div>
         <div className="mt-0.5">
-          Physical SMART attributes (reallocated sectors, power-on hours, NVMe wear percentage) require{" "}
-          <code className="font-mono">smartctl</code> running with Administrator / <code className="font-mono">root</code>{" "}
-          raw disk I/O privileges. ServerPulse never invents SMART registers when unavailable.
+          Physical SMART attributes (reallocated sectors, pending sectors, uncorrectable errors, power-on hours, NVMe
+          percentage used) require <code className="font-mono">smartctl</code> with Administrator /{" "}
+          <code className="font-mono">root</code> raw disk I/O permissions. ServerPulse never invents SMART registers.
         </div>
       </NoticeBanner>
 
@@ -260,7 +271,7 @@ export function StoragePage() {
         <NoDeviceSelectedState />
       ) : (
         <div className="space-y-5">
-          <Panel title="Logical Filesystem Partitions" subtitle="Mounted volume capacity and free space">
+          <Panel title="Logical Filesystem Partitions" subtitle="Mounted volume capacity, used space, and free space">
             {!partitions.length ? (
               <EmptyState
                 title="No Filesystem Partitions Reported Yet"
@@ -298,57 +309,80 @@ export function StoragePage() {
             )}
           </Panel>
 
-          <Panel title="Physical Drives & SMART Telemetry" subtitle="Hardware health, thermal sensors, and endurance counters">
+          <Panel
+            title="Physical Drives & SMART Telemetry"
+            subtitle="Physical drive model, media type, SMART health, thermal & sector endurance counters"
+          >
             {!drives.length ? (
               <EmptyState
                 title="No Physical Drive Records Stored"
                 description="Physical disk inventory and SMART status are reported by the host agent."
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs tabular-nums">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
-                      <th className="py-2 pr-3 font-medium">Drive</th>
-                      <th className="py-2 px-3 font-medium">Model / Media</th>
-                      <th className="py-2 px-3 font-medium">Capacity</th>
-                      <th className="py-2 px-3 font-medium">Health</th>
-                      <th className="py-2 px-3 font-medium">Temp</th>
-                      <th className="py-2 px-3 font-medium">Power-On Hrs</th>
-                      <th className="py-2 px-3 font-medium">SSD Used %</th>
-                      <th className="py-2 pl-3 font-medium">Source</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {drives.map((dr) => (
-                      <tr key={dr.drive_identifier}>
-                        <td className="py-2 pr-3 font-mono">{dr.drive_identifier}</td>
-                        <td className="py-2 px-3">
-                          {dr.model || "Unknown"} ({dr.media_type || "—"})
-                        </td>
-                        <td className="py-2 px-3">{formatBytes(dr.capacity_bytes)}</td>
-                        <td className="py-2 px-3">
-                          <StatusBadge
-                            status={dr.smart_healthy ? "healthy" : dr.smart_status_text ? "warning" : "unavailable"}
-                            label={dr.smart_status_text || "Unavailable"}
-                          />
-                        </td>
-                        <td className="py-2 px-3">
-                          {dr.temperature_celsius !== null && dr.temperature_celsius !== undefined
-                            ? `${dr.temperature_celsius} °C`
-                            : "Unavailable"}
-                        </td>
-                        <td className="py-2 px-3">{dr.power_on_hours ?? "Unavailable"}</td>
-                        <td className="py-2 px-3">
-                          {dr.ssd_percent_used !== null && dr.ssd_percent_used !== undefined
-                            ? `${dr.ssd_percent_used}%`
-                            : "Unavailable"}
-                        </td>
-                        <td className="py-2 pl-3 font-mono text-[11px]">{dr.source_tool}</td>
+              <div className="space-y-3">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs tabular-nums">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                        <th className="py-2 pr-3 font-medium">Drive</th>
+                        <th className="py-2 px-3 font-medium">Model / Type</th>
+                        <th className="py-2 px-3 font-medium">Capacity</th>
+                        <th className="py-2 px-3 font-medium">Health</th>
+                        <th className="py-2 px-3 font-medium">Temp</th>
+                        <th className="py-2 px-3 font-medium">Power-On Hrs</th>
+                        <th className="py-2 px-3 font-medium">SSD Used</th>
+                        <th className="py-2 px-3 font-medium">Sectors (Realloc/Pend/Uncorr)</th>
+                        <th className="py-2 px-3 font-medium">Total R / W</th>
+                        <th className="py-2 pl-3 font-medium">Source</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {drives.map((dr) => (
+                        <tr key={dr.drive_identifier}>
+                          <td className="py-2 pr-3 font-mono">{dr.drive_identifier}</td>
+                          <td className="py-2 px-3">
+                            <div className="font-medium">{dr.model || "Unknown"}</div>
+                            <div className="text-slate-500 text-[11px]">{dr.media_type || "—"}</div>
+                          </td>
+                          <td className="py-2 px-3">{formatBytes(dr.capacity_bytes)}</td>
+                          <td className="py-2 px-3">
+                            <StatusBadge
+                              status={dr.smart_healthy ? "healthy" : dr.smart_status_text ? "warning" : "unavailable"}
+                              label={dr.smart_status_text || "Unavailable"}
+                            />
+                          </td>
+                          <td className="py-2 px-3">
+                            {dr.temperature_celsius !== null && dr.temperature_celsius !== undefined
+                              ? `${dr.temperature_celsius} °C`
+                              : "Unavailable"}
+                          </td>
+                          <td className="py-2 px-3">{dr.power_on_hours ?? "Unavailable"}</td>
+                          <td className="py-2 px-3">
+                            {dr.ssd_percent_used !== null && dr.ssd_percent_used !== undefined
+                              ? `${dr.ssd_percent_used}%`
+                              : "Unavailable"}
+                          </td>
+                          <td className="py-2 px-3 font-mono text-[11px]">
+                            {dr.reallocated_sectors ?? "—"} / {dr.pending_sectors ?? "—"} /{" "}
+                            {dr.uncorrectable_errors ?? "—"}
+                          </td>
+                          <td className="py-2 px-3 text-[11px]">
+                            {dr.total_bytes_read !== null && dr.total_bytes_read !== undefined
+                              ? `${formatBytes(dr.total_bytes_read)} / ${formatBytes(dr.total_bytes_written)}`
+                              : "Unavailable"}
+                          </td>
+                          <td className="py-2 pl-3 font-mono text-[11px]">{dr.source_tool}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {drives.some((d) => d.permission_note) && (
+                  <div className="p-2.5 rounded bg-slate-100 dark:bg-surface-850 text-[11px] text-slate-600 dark:text-slate-400">
+                    <strong>SMART Permission Note:</strong>{" "}
+                    {drives.find((d) => d.permission_note)?.permission_note}
+                  </div>
+                )}
               </div>
             )}
           </Panel>
@@ -360,16 +394,44 @@ export function StoragePage() {
 
 export function NetworkPage() {
   const { selectedDeviceId, detail, loading, error, reload } = useActiveDeviceDetail();
+  const [conns, setConns] = useState([]);
+  const [permLimited, setPermLimited] = useState(false);
+
+  const loadConnections = useCallback(async () => {
+    try {
+      const res = await apiRequest("/api/v1/network/connections?limit=60");
+      setConns(res.connections || []);
+      setPermLimited(Boolean(res.permission_limited));
+    } catch (_ignore) {}
+  }, []);
+
+  useEffect(() => {
+    loadConnections();
+  }, [loadConnections]);
+
   if (loading) return <LoadingState label="Loading network interfaces & throughput..." />;
 
   const snap = detail?.latest_metrics;
   const nics = detail?.network_interfaces || [];
+  const upCount = nics.filter((n) => n.is_up).length;
 
   return (
     <div>
       <PageHeader
         title="Network Monitoring"
-        subtitle="Interface addresses, link states, throughput rates, and active socket counts"
+        subtitle="Interface addresses, link connectivity, throughput speeds, and active TCP/UDP sockets"
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              reload();
+              loadConnections();
+            }}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Refresh Sockets
+          </button>
+        }
       />
       <ErrorBanner message={error} onRetry={reload} />
       {!selectedDeviceId ? (
@@ -377,17 +439,24 @@ export function NetworkPage() {
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <MetricTile label="Upload Rate" value={snap ? formatRate(snap.net_upload_bps) : null} />
-            <MetricTile label="Download Rate" value={snap ? formatRate(snap.net_download_bps) : null} />
-            <MetricTile label="Total Sent / Recv" value={snap ? `${formatBytes(snap.net_bytes_sent)} / ${formatBytes(snap.net_bytes_recv)}` : null} />
-            <MetricTile label="Active Connections" value={snap?.active_connections ?? null} />
+            <MetricTile
+              label="Connectivity Status"
+              value={upCount > 0 ? `${upCount} Active NIC(s)` : "No Active Link"}
+              status={upCount > 0 ? "healthy" : "warning"}
+            />
+            <MetricTile label="Upload Speed" value={snap ? formatRate(snap.net_upload_bps) : null} />
+            <MetricTile label="Download Speed" value={snap ? formatRate(snap.net_download_bps) : null} />
+            <MetricTile
+              label="Total Traffic (TX / RX)"
+              value={snap ? `${formatBytes(snap.net_bytes_sent)} / ${formatBytes(snap.net_bytes_recv)}` : null}
+            />
           </div>
 
-          <Panel title="Network Interfaces">
+          <Panel title={`Network Interfaces (${nics.length})`}>
             {!nics.length ? (
               <EmptyState
                 title="No Network Interfaces Reported Yet"
-                description="Interface telemetry will populate once the host agent sends its heartbeat."
+                description="Interface telemetry populates once the host agent sends a heartbeat."
               />
             ) : (
               <div className="overflow-x-auto">
@@ -396,10 +465,11 @@ export function NetworkPage() {
                     <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
                       <th className="py-2 pr-3 font-medium">Interface</th>
                       <th className="py-2 px-3 font-medium">State</th>
-                      <th className="py-2 px-3 font-medium">IPv4</th>
-                      <th className="py-2 px-3 font-medium">MAC</th>
-                      <th className="py-2 px-3 font-medium">Link Speed</th>
-                      <th className="py-2 pl-3 font-medium">Total Traffic (TX / RX)</th>
+                      <th className="py-2 px-3 font-medium">IPv4 / IPv6</th>
+                      <th className="py-2 px-3 font-medium">MAC Address</th>
+                      <th className="py-2 px-3 font-medium">Speed</th>
+                      <th className="py-2 px-3 font-medium">Rates (Up / Down)</th>
+                      <th className="py-2 pl-3 font-medium">Total TX / RX</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -409,11 +479,56 @@ export function NetworkPage() {
                         <td className="py-2 px-3">
                           <StatusBadge status={nic.is_up ? "online" : "offline"} label={nic.is_up ? "UP" : "DOWN"} />
                         </td>
-                        <td className="py-2 px-3 font-mono text-[11px]">{nic.ipv4_address || "—"}</td>
+                        <td className="py-2 px-3 font-mono text-[11px]">
+                          {nic.ipv4_address || nic.ipv6_address || "—"}
+                        </td>
                         <td className="py-2 px-3 font-mono text-[11px]">{nic.mac_address || "—"}</td>
                         <td className="py-2 px-3">{nic.speed_mbps ? `${nic.speed_mbps} Mbps` : "—"}</td>
+                        <td className="py-2 px-3">
+                          {formatRate(nic.upload_bps)} / {formatRate(nic.download_bps)}
+                        </td>
                         <td className="py-2 pl-3">
                           {formatBytes(nic.bytes_sent)} / {formatBytes(nic.bytes_recv)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+
+          <Panel
+            title={`Active Local Socket Connections (${conns.length})`}
+            subtitle={
+              permLimited
+                ? "Some elevated system PIDs are marked restricted under non-admin privileges"
+                : "Live INET TCP/UDP sockets queried from host OS"
+            }
+          >
+            {!conns.length ? (
+              <EmptyState title="No Active Sockets Returned" description="No active INET sockets available." />
+            ) : (
+              <div className="overflow-x-auto max-h-80">
+                <table className="w-full text-left text-xs tabular-nums">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                      <th className="py-2 pr-3 font-medium">Proto</th>
+                      <th className="py-2 px-3 font-medium">Local Endpoint</th>
+                      <th className="py-2 px-3 font-medium">Remote Endpoint</th>
+                      <th className="py-2 px-3 font-medium">State</th>
+                      <th className="py-2 pl-3 font-medium">PID / Process</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {conns.map((c, i) => (
+                      <tr key={`${c.local_address}-${c.remote_address}-${i}`}>
+                        <td className="py-1.5 pr-3 font-mono">{c.protocol}</td>
+                        <td className="py-1.5 px-3 font-mono text-[11px]">{c.local_address}</td>
+                        <td className="py-1.5 px-3 font-mono text-[11px]">{c.remote_address}</td>
+                        <td className="py-1.5 px-3">{c.status}</td>
+                        <td className="py-1.5 pl-3 font-mono text-[11px]">
+                          {c.pid ? `${c.pid} (${c.process_name || "—"})` : "—"}
                         </td>
                       </tr>
                     ))}
@@ -429,28 +544,191 @@ export function NetworkPage() {
 }
 
 export function ProcessesPage() {
-  const { selectedDeviceId, detail, loading } = useActiveDeviceDetail();
-  if (loading) return <LoadingState label="Loading process monitor..." />;
+  const [data, setData] = useState({ processes: [], services: [] });
+  const [sortBy, setSortBy] = useState("memory");
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [killTarget, setKillTarget] = useState(null);
+
+  const loadProcesses = useCallback(async () => {
+    setError(null);
+    try {
+      const res = await apiRequest(`/api/v1/processes?limit=100&sort_by=${sortBy}`);
+      setData(res);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [sortBy]);
+
+  useEffect(() => {
+    loadProcesses();
+  }, [loadProcesses]);
+
+  const handleConfirmTerminate = async () => {
+    if (!killTarget) return;
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await apiRequest(`/api/v1/processes/${killTarget.pid}/terminate`, {
+        method: "POST",
+        body: JSON.stringify({ confirm: true }),
+      });
+      setNotice(`Terminated process '${res.name}' (PID ${res.pid}).`);
+      setKillTarget(null);
+      await loadProcesses();
+    } catch (err) {
+      setError(err.message);
+      setKillTarget(null);
+    }
+  };
+
+  if (loading) return <LoadingState label="Inspecting running OS processes and services..." />;
+
+  const filtered = (data.processes || []).filter(
+    (p) =>
+      p.name.toLowerCase().includes(query.toLowerCase()) ||
+      String(p.pid).includes(query.trim())
+  );
 
   return (
     <div>
       <PageHeader
         title="Process & Service Monitoring"
-        subtitle="Running OS processes, CPU/memory consumption, and controlled termination with confirmation"
+        subtitle="Live OS processes, CPU/RAM consumption, available services, and confirmed process termination"
+        actions={
+          <div className="flex items-center gap-2 text-xs">
+            <select
+              aria-label="Sort processes by"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-surface-850"
+            >
+              <option value="memory">Sort by Memory (RSS)</option>
+              <option value="cpu">Sort by CPU %</option>
+            </select>
+            <button
+              type="button"
+              onClick={loadProcesses}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 font-medium"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Refresh
+            </button>
+          </div>
+        }
       />
-      {!selectedDeviceId ? (
-        <NoDeviceSelectedState />
-      ) : (
+
+      <ErrorBanner message={error} onRetry={loadProcesses} />
+      {notice && <NoticeBanner tone="info">{notice}</NoticeBanner>}
+
+      <div className="space-y-5">
         <Panel
-          title={`Process Inventory (${detail?.device?.hostname || "Target Host"})`}
-          subtitle={`Last heartbeat: ${formatTimestamp(detail?.device?.last_heartbeat_at)}`}
+          title={`Running Processes (${filtered.length})`}
+          actions={
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Filter by name or PID..."
+                className="pl-8 pr-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-surface-850 text-xs"
+              />
+            </div>
+          }
         >
-          <EmptyState
-            title="Awaiting Live Agent Process Snapshot"
-            description="Live process tables and confirmed termination controls stream directly from the active monitoring agent (implemented in Milestone 2 & 3)."
-          />
+          <div className="overflow-x-auto max-h-96">
+            <table className="w-full text-left text-xs tabular-nums">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                  <th className="py-2 pr-3 font-medium">PID</th>
+                  <th className="py-2 px-3 font-medium">Process Name</th>
+                  <th className="py-2 px-3 font-medium">User</th>
+                  <th className="py-2 px-3 font-medium">Status</th>
+                  <th className="py-2 px-3 font-medium">CPU %</th>
+                  <th className="py-2 px-3 font-medium">RAM (RSS)</th>
+                  <th className="py-2 pl-3 font-medium text-right">Control</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filtered.map((p) => (
+                  <tr key={p.pid} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td className="py-1.5 pr-3 font-mono">{p.pid}</td>
+                    <td className="py-1.5 px-3 font-medium">{p.name}</td>
+                    <td className="py-1.5 px-3 text-slate-500 truncate max-w-[160px]">{p.username}</td>
+                    <td className="py-1.5 px-3">
+                      <StatusBadge status={p.status === "running" ? "online" : "offline"} label={p.status} />
+                    </td>
+                    <td className="py-1.5 px-3">{p.cpu_percent.toFixed(1)}%</td>
+                    <td className="py-1.5 px-3">
+                      {formatBytes(p.memory_rss_bytes)} ({p.memory_percent}%)
+                    </td>
+                    <td className="py-1.5 pl-3 text-right">
+                      {p.protected ? (
+                        <span className="text-[11px] text-slate-400">Protected</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setKillTarget(p)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-red-300 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
+                        >
+                          <OctagonX className="w-3 h-3" /> Terminate
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Panel>
-      )}
+
+        <Panel title={`Available System Services (${data.services?.length || 0})`}>
+          {!data.services?.length ? (
+            <EmptyState title="No OS Services Listed" description="Service enumeration unavailable on this platform." />
+          ) : (
+            <div className="overflow-x-auto max-h-72">
+              <table className="w-full text-left text-xs tabular-nums">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                    <th className="py-2 pr-3 font-medium">Service Name</th>
+                    <th className="py-2 px-3 font-medium">Display Name</th>
+                    <th className="py-2 px-3 font-medium">State</th>
+                    <th className="py-2 pl-3 font-medium">Startup Mode</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {data.services.map((s) => (
+                    <tr key={s.name}>
+                      <td className="py-1.5 pr-3 font-mono text-[11px]">{s.name}</td>
+                      <td className="py-1.5 px-3">{s.display_name}</td>
+                      <td className="py-1.5 px-3">
+                        <StatusBadge
+                          status={s.status === "running" || s.status === "running" ? "online" : "offline"}
+                          label={s.status}
+                        />
+                      </td>
+                      <td className="py-1.5 pl-3 text-slate-500">{s.start_type}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(killTarget)}
+        title={`Terminate Process ${killTarget?.name} (PID ${killTarget?.pid})?`}
+        description="Terminating an active operating system process may cause unsaved data loss in that application. Confirm only if you intend to stop this process."
+        confirmLabel="Terminate Process"
+        onConfirm={handleConfirmTerminate}
+        onCancel={() => setKillTarget(null)}
+      />
     </div>
   );
 }
