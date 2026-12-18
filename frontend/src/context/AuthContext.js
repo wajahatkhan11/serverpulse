@@ -96,7 +96,8 @@ export function AuthProvider({ children }) {
     if (process.env.NODE_ENV === "test") {
       return undefined;
     }
-    const wsUrl = getApiBaseUrl().replace(/^http/i, "ws") + "/ws/live";
+    const baseForWs = getApiBaseUrl() || window.location.origin;
+    const wsUrl = baseForWs.replace(/^http/i, "ws") + "/ws/live";
     let ws;
     try {
       ws = new window.WebSocket(wsUrl);
