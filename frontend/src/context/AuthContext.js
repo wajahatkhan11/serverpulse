@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { apiRequest, getStoredToken, setStoredToken } from "../api/client";
+import { apiRequest, getApiBaseUrl, getStoredToken, setStoredToken } from "../api/client";
 
 const AuthContext = createContext(null);
 
@@ -11,6 +11,7 @@ export function AuthProvider({ children }) {
   const [backendError, setBackendError] = useState(null);
   const [devices, setDevices] = useState([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
+  const [liveTick, setLiveTick] = useState(0);
   const [theme, setTheme] = useState(() => {
     if (typeof window !== "undefined") {
       return window.localStorage.getItem("sp_theme") || "dark";
@@ -88,6 +89,33 @@ export function AuthProvider({ children }) {
     };
   }, [refreshHealthAndStatus, refreshDevices]);
 
+  useEffect(() => {
+    if (!user || typeof window === "undefined" || typeof window.WebSocket === "undefined") {
+      return undefined;
+    }
+    if (process.env.NODE_ENV === "test") {
+      return undefined;
+    }
+    const wsUrl = getApiBaseUrl().replace(/^http/i, "ws") + "/ws/live";
+    let ws;
+    try {
+      ws = new window.WebSocket(wsUrl);
+      ws.onmessage = () => {
+        setLiveTick((prev) => prev + 1);
+        refreshDevices();
+      };
+    } catch (_err) {
+      return undefined;
+    }
+    return () => {
+      if (ws && ws.readyState <= 1) {
+        try {
+          ws.close();
+        } catch (_e) {}
+      }
+    };
+  }, [user, refreshDevices]);
+
   const setupInitialAdmin = async (username, password, fullName) => {
     const res = await apiRequest("/api/v1/auth/setup", {
       method: "POST",
@@ -131,6 +159,7 @@ export function AuthProvider({ children }) {
         devices,
         selectedDeviceId,
         setSelectedDeviceId,
+        liveTick,
         theme,
         toggleTheme,
         setupInitialAdmin,
