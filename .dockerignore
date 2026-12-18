@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+backend/data
+frontend/node_modules
+frontend/build
+desktop/src-tauri/target
+java-component/target
+evidence/screenshots
+playwright-report
+test-results
+.env

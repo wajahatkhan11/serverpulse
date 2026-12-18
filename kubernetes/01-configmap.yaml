@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: serverpulse-config
+  namespace: serverpulse
+data:
+  SERVERPULSE_APP_NAME: "ServerPulse"
+  SERVERPULSE_ENV: "production"
+  SERVERPULSE_MODE: "centralized"
+  SERVERPULSE_DB_PATH: "/data/serverpulse.db"
+  SERVERPULSE_QUARANTINE_DIR: "/data/quarantine"
+  SERVERPULSE_OFFLINE_THRESHOLD_SECONDS: "45"
+  SERVERPULSE_CORS_ORIGINS: "http://localhost:3000,http://localhost:30080,http://127.0.0.1:30080"
