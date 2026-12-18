@@ -74,6 +74,9 @@ export function Layout() {
   } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const isTauriDesktop =
+    typeof window !== "undefined" &&
+    Boolean(window.__TAURI_INTERNALS__ || window.__TAURI__);
 
   const handleManualRefresh = async () => {
     setSyncing(true);
@@ -176,6 +179,9 @@ export function Layout() {
               status={health ? "healthy" : "offline"}
               label={health ? `API Healthy (${health.operating_mode})` : "API Unreachable"}
             />
+            {isTauriDesktop && (
+              <StatusBadge status="info" label="Tauri Desktop Shell" />
+            )}
             {devices.length > 0 && (
               <div className="hidden sm:flex items-center gap-2 text-xs">
                 <label htmlFor="active-device-select" className="text-slate-500 dark:text-slate-400">
