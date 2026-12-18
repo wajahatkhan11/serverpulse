@@ -189,6 +189,60 @@ def get_device_detail(device_id: str, _user: dict = Depends(get_current_user)) -
     }
 
 
+@router.get("/{device_id}/history")
+def get_device_historical_series(
+    device_id: str,
+    limit: int = 120,
+    _user: dict = Depends(get_current_user),
+) -> dict:
+    bounded_limit = max(10, min(limit, 500))
+    settings = get_settings()
+    with db_transaction() as conn:
+        row = conn.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found.")
+        device = dict(row)
+        device.pop("token_hash", None)
+        device["status"] = _device_status(device.get("last_heartbeat_at"), settings.offline_threshold_seconds)
+
+        readings = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM metric_snapshots WHERE device_id = ? ORDER BY recorded_at DESC LIMIT ?",
+                (device_id, bounded_limit),
+            ).fetchall()
+        ]
+        total_snapshots = conn.execute(
+            "SELECT COUNT(*) FROM metric_snapshots WHERE device_id = ?",
+            (device_id,),
+        ).fetchone()[0]
+        offline_incidents = conn.execute(
+            "SELECT COUNT(*) FROM alerts WHERE device_id = ? AND rule_key = 'device_offline'",
+            (device_id,),
+        ).fetchone()[0]
+        alerts = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM alerts WHERE device_id = ? ORDER BY triggered_at DESC LIMIT 50",
+                (device_id,),
+            ).fetchall()
+        ]
+
+    ordered = list(reversed(readings))
+    return {
+        "device": device,
+        "total_stored_readings": int(total_snapshots),
+        "returned_readings": len(ordered),
+        "availability": {
+            "current_status": device["status"],
+            "offline_incidents_recorded": int(offline_incidents),
+            "last_heartbeat_at": device.get("last_heartbeat_at"),
+        },
+        "series": ordered,
+        "alerts": alerts,
+    }
+
+
 @router.delete("/{device_id}")
 def delete_device(device_id: str, admin: dict = Depends(require_admin)) -> dict:
     now = utc_now_iso()

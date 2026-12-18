@@ -16,6 +16,8 @@ from typing import Any
 
 import psutil
 
+from agent.serverpulse_agent.collectors.smart_collector import collect_physical_drives
+
 
 class SystemTelemetryCollector:
     """Stateful collector maintaining static hardware metadata and delta network counters."""
@@ -25,6 +27,8 @@ class SystemTelemetryCollector:
         self._prev_net_time: float | None = None
         self._prev_net_totals: Any | None = None
         self._prev_nic_counters: dict[str, Any] = {}
+        self._cached_drives: list[dict[str, Any]] = []
+        self._last_drive_probe_time: float = 0.0
         # Prime psutil non-blocking cpu counter baseline
         psutil.cpu_percent(interval=None)
 
@@ -359,6 +363,10 @@ class SystemTelemetryCollector:
         gpu = self.collect_gpu_metrics()
         partitions, storage_agg = self.collect_storage_partitions()
         interfaces, net_agg = self.collect_network_telemetry()
+        now_mono = time.monotonic()
+        if not self._cached_drives or (now_mono - self._last_drive_probe_time) >= 60.0:
+            self._cached_drives = collect_physical_drives()
+            self._last_drive_probe_time = now_mono
         uptime_seconds = max(0.0, time.time() - psutil.boot_time())
 
         # Refresh IP/MAC and GPU metadata if newly detected
@@ -392,4 +400,5 @@ class SystemTelemetryCollector:
             },
             "storage_partitions": partitions,
             "network_interfaces": interfaces,
+            "physical_drives": list(self._cached_drives),
         }

@@ -8,9 +8,11 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Response
 
+from agent.serverpulse_agent.collectors.smart_collector import resolve_smartctl_binary
 from backend.app.config import get_settings
 from backend.app.database import db_transaction, get_schema_status
 from backend.app.metrics import export_prometheus_metrics, refresh_runtime_gauges
+from backend.app.services.clamav_service import get_clamav_engine_status
 
 router = APIRouter(tags=["Health & Observability"])
 
@@ -19,8 +21,8 @@ PROCESS_START_MONOTONIC = time.monotonic()
 
 def detect_host_integrations() -> dict[str, dict]:
     settings = get_settings()
-    smartctl_path = settings.smartctl_bin or shutil.which("smartctl")
-    clamscan_path = settings.clamscan_bin or shutil.which("clamscan") or shutil.which("clamdscan")
+    smartctl_path = resolve_smartctl_binary(settings.smartctl_bin)
+    clam_status = get_clamav_engine_status()
     nvidia_smi_path = shutil.which("nvidia-smi")
     return {
         "psutil": {"available": True, "detail": "Cross-platform OS & process telemetry active"},
@@ -39,12 +41,14 @@ def detect_host_integrations() -> dict[str, dict]:
             ),
         },
         "clamav": {
-            "available": bool(clamscan_path),
-            "binary": clamscan_path,
+            "available": bool(clam_status["available"]),
+            "definitions_ready": bool(clam_status["definitions_ready"]),
+            "binary": clam_status["binary"],
+            "version": clam_status["version"],
             "detail": (
-                "ClamAV malware scanning engine ready"
-                if clamscan_path
-                else "ClamAV (clamscan) not installed; scans will report explicit installation requirement"
+                f"{clam_status['version']} ready ({clam_status['database_dir']})"
+                if clam_status["available"] and clam_status["definitions_ready"]
+                else clam_status["requirement"]
             ),
         },
     }
