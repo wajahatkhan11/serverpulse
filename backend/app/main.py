@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app.config import get_settings
 from backend.app.database import run_migrations
 from backend.app.metrics import HTTP_REQUEST_DURATION_SECONDS, HTTP_REQUESTS_TOTAL
-from backend.app.routers import auth, devices, health, overview, settings as settings_router
+from backend.app.routers import agent, auth, devices, health, overview, settings as settings_router
 from backend.app.security import ensure_bootstrap_admin_if_configured
 
 
@@ -20,6 +20,7 @@ async def lifespan(_app: FastAPI):
     run_migrations()
     ensure_bootstrap_admin_if_configured()
     yield
+    await agent.stop_background_local_collector()
 
 
 def create_app() -> FastAPI:
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(overview.router)
     app.include_router(devices.router)
+    app.include_router(agent.router)
     app.include_router(settings_router.router)
     return app
 

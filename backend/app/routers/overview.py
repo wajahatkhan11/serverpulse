@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 from backend.app.config import get_settings
 from backend.app.database import db_transaction
 from backend.app.security import get_current_user
+from backend.app.services.alert_engine import check_and_record_offline_devices
 
 router = APIRouter(prefix="/api/v1/overview", tags=["Overview"])
 
@@ -27,6 +28,7 @@ def _compute_online_status(last_heartbeat_at: str | None, threshold_seconds: int
 def get_overview(_user: dict = Depends(get_current_user)) -> dict:
     settings = get_settings()
     with db_transaction() as conn:
+        check_and_record_offline_devices(conn, settings.offline_threshold_seconds)
         devices = [dict(r) for r in conn.execute("SELECT * FROM devices ORDER BY registered_at ASC").fetchall()]
         latest_metrics_by_device: dict[str, dict] = {}
         for dev in devices:
