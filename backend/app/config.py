@@ -30,6 +30,24 @@ def _load_dotenv_if_present() -> None:
 _load_dotenv_if_present()
 
 
+def _resolve_jwt_secret() -> str:
+    env_secret = os.getenv("SERVERPULSE_JWT_SECRET", "").strip()
+    if env_secret and env_secret != "CHANGE_ME_GENERATE_WITH_OPENSSL_RAND_HEX_32":
+        return env_secret
+    db_path = Path(
+        os.getenv("SERVERPULSE_DB_PATH", str(PROJECT_ROOT / "backend" / "data" / "serverpulse.db"))
+    )
+    secret_file = db_path.parent / ".jwt_secret"
+    secret_file.parent.mkdir(parents=True, exist_ok=True)
+    if secret_file.exists():
+        stored = secret_file.read_text(encoding="utf-8").strip()
+        if len(stored) >= 32:
+            return stored
+    generated = secrets.token_hex(32)
+    secret_file.write_text(generated, encoding="utf-8")
+    return generated
+
+
 @dataclass
 class Settings:
     app_name: str = field(default_factory=lambda: os.getenv("SERVERPULSE_APP_NAME", "ServerPulse"))
@@ -43,9 +61,7 @@ class Settings:
             os.getenv("SERVERPULSE_DB_PATH", str(PROJECT_ROOT / "backend" / "data" / "serverpulse.db"))
         )
     )
-    jwt_secret: str = field(
-        default_factory=lambda: os.getenv("SERVERPULSE_JWT_SECRET") or secrets.token_hex(32)
-    )
+    jwt_secret: str = field(default_factory=_resolve_jwt_secret)
     jwt_algorithm: str = field(default_factory=lambda: os.getenv("SERVERPULSE_JWT_ALGORITHM", "HS256"))
     access_token_expire_minutes: int = field(
         default_factory=lambda: int(os.getenv("SERVERPULSE_ACCESS_TOKEN_EXPIRE_MINUTES", "480"))

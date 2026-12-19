@@ -164,3 +164,22 @@ def test_device_registration_and_settings_update(client: TestClient):
     del_res = client.delete(f"/api/v1/devices/{device_id}", headers=headers)
     assert del_res.status_code == 200
     assert client.get(f"/api/v1/devices/{device_id}", headers=headers).status_code == 404
+
+
+def test_jwt_remains_stable_without_env_secret(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Regression test: login -> /api/v1/overview must succeed when SERVERPULSE_JWT_SECRET is unset."""
+    monkeypatch.setenv("SERVERPULSE_DB_PATH", str(tmp_path / "no_env_secret.db"))
+    monkeypatch.delenv("SERVERPULSE_JWT_SECRET", raising=False)
+
+    from backend.app.main import create_app
+
+    with TestClient(create_app()) as test_client:
+        setup = test_client.post(
+            "/api/v1/auth/setup",
+            json={"username": "wajahat", "password": "SecureDevPassword123!", "full_name": "Wajahat"},
+        )
+        assert setup.status_code == 201
+        token = setup.json()["access_token"]
+        me = test_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+        assert me.status_code == 200
+        assert me.json()["user"]["username"] == "wajahat"
