@@ -1,0 +1,13 @@
+REPOSITORY             TAG             IMAGE ID       SIZE
+serverpulse-frontend   1.0.2           d253e80e504f   75.9MB
+serverpulse-frontend   latest          d253e80e504f   75.9MB
+serverpulse-backend    1.0.2           2125a15d13fa   283MB
+serverpulse-backend    latest          2125a15d13fa   283MB
+python                 3.12-slim       83a3d520b9b3   180MB
+sonatype/nexus3        latest          88b503a63083   1.24GB
+node                   20-alpine       fb4cd12c85ee   194MB
+sonarqube              lts-community   f709975ab31d   1.02GB
+nginx                  1.27-alpine     65645c7bb6a0   74.5MB
+grafana/grafana-oss    11.3.1          147620479985   646MB
+kindest/node           <none>          18fbefc20a71   1.49GB
+prom/prometheus        v2.55.1         2659f4c2ebb7   407MB

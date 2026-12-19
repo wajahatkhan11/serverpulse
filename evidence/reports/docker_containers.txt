@@ -1,0 +1,6 @@
+NAMES                       IMAGE                        STATUS         PORTS
+serverpulse-grafana         grafana/grafana-oss:11.3.1   Up 9 minutes   
+serverpulse-prometheus      prom/prometheus:v2.55.1      Up 9 minutes   
+serverpulse-control-plane   kindest/node:v1.31.2         Up 9 minutes   127.0.0.1:30080->30080/tcp, 127.0.0.1:30800->30800/tcp, 127.0.0.1:33349->6443/tcp
+nexus                       sonatype/nexus3:latest       Up 9 minutes   0.0.0.0:8081->8081/tcp, [::]:8081->8081/tcp
+sonarqube                   sonarqube:lts-community      Up 9 minutes   0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp
