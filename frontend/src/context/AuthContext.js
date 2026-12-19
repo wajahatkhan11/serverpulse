@@ -75,7 +75,16 @@ export function AuthProvider({ children }) {
           const profile = await apiRequest("/api/v1/auth/me");
           if (active) {
             setUser(profile.user);
-            await refreshDevices();
+            const list = await refreshDevices();
+            if (process.env.NODE_ENV !== "test" && !list.some((d) => d.status === "online")) {
+              try {
+                await apiRequest("/api/v1/agent/local/auto", {
+                  method: "POST",
+                  body: JSON.stringify({ enabled: true, interval_seconds: 5 }),
+                });
+                await refreshDevices();
+              } catch (_e) {}
+            }
           }
         } catch (_err) {
           setStoredToken(null);
@@ -146,6 +155,19 @@ export function AuthProvider({ children }) {
     return res;
   };
 
+  const signup = async (username, password, fullName) => {
+    const res = await apiRequest("/api/v1/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ username, password, full_name: fullName }),
+    });
+    setStoredToken(res.access_token);
+    setUser(res.user);
+    setInitialized(true);
+    await refreshHealthAndStatus();
+    await ensureLocalPcAutoConnected();
+    return res;
+  };
+
   const login = async (username, password) => {
     const res = await apiRequest("/api/v1/auth/login", {
       method: "POST",
@@ -180,6 +202,7 @@ export function AuthProvider({ children }) {
         theme,
         toggleTheme,
         setupInitialAdmin,
+        signup,
         login,
         logout,
         refreshHealthAndStatus,

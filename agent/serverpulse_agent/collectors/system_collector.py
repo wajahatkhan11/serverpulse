@@ -29,6 +29,8 @@ class SystemTelemetryCollector:
         self._prev_nic_counters: dict[str, Any] = {}
         self._cached_drives: list[dict[str, Any]] = []
         self._last_drive_probe_time: float = 0.0
+        self._cached_win_cpu_temp: float | None = None
+        self._last_temp_probe_time: float = 0.0
         # Prime psutil non-blocking cpu counter baseline
         psutil.cpu_percent(interval=None)
 
@@ -173,23 +175,70 @@ class SystemTelemetryCollector:
         return chosen_ip, chosen_mac
 
     def collect_cpu_temperature(self) -> float | None:
-        """Return real CPU temperature in Celsius if OS exposes sensors_temperatures; else None."""
-        if not hasattr(psutil, "sensors_temperatures"):
-            return None
-        try:
-            temps = psutil.sensors_temperatures() or {}
-            for name in ("coretemp", "k10temp", "cpu_thermal", "zenpower", "acpitz"):
-                entries = temps.get(name)
-                if entries:
+        """Return real CPU temperature in Celsius via OS/WMI thermal sensors if accessible; else None."""
+        if hasattr(psutil, "sensors_temperatures"):
+            try:
+                temps = psutil.sensors_temperatures() or {}
+                for name in ("coretemp", "k10temp", "cpu_thermal", "zenpower", "acpitz"):
+                    entries = temps.get(name)
+                    if entries:
+                        valid = [e.current for e in entries if e.current is not None and e.current > 0]
+                        if valid:
+                            return round(sum(valid) / len(valid), 1)
+                for entries in temps.values():
                     valid = [e.current for e in entries if e.current is not None and e.current > 0]
                     if valid:
-                        return round(sum(valid) / len(valid), 1)
-            for entries in temps.values():
-                valid = [e.current for e in entries if e.current is not None and e.current > 0]
-                if valid:
-                    return round(valid[0], 1)
+                        return round(valid[0], 1)
+            except Exception:
+                pass
+
+        if platform.system() == "Windows":
+            now_mono = time.monotonic()
+            if (now_mono - self._last_temp_probe_time) >= 10.0:
+                self._cached_win_cpu_temp = self._probe_windows_cpu_temperature()
+                self._last_temp_probe_time = now_mono
+            return self._cached_win_cpu_temp
+
+        return None
+
+    def _probe_windows_cpu_temperature(self) -> float | None:
+        ps_script = (
+            "$temp = $null;"
+            "foreach ($ns in @('root\\LibreHardwareMonitor','root\\OpenHardwareMonitor')) {"
+            "  if ($null -eq $temp) {"
+            "    $s = Get-CimInstance -Namespace $ns -ClassName Sensor -ErrorAction SilentlyContinue | "
+            "      Where-Object { $_.SensorType -eq 'Temperature' -and $_.Name -match 'CPU Package|Core Average|CPU Total|Core Max' } | "
+            "      Select-Object -First 1 -ExpandProperty Value;"
+            "    if ($s -and $s -gt 0 -and $s -lt 130) { $temp = [double]$s }"
+            "  }"
+            "}"
+            "if ($null -eq $temp) {"
+            "  $acpi = Get-CimInstance -Namespace root\\WMI -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue | "
+            "    Select-Object -First 1 -ExpandProperty CurrentTemperature;"
+            "  if ($acpi -and $acpi -gt 2732) { $c = ([double]$acpi / 10.0) - 273.15; if ($c -gt 5 -and $c -lt 130) { $temp = $c } }"
+            "}"
+            "if ($null -eq $temp) {"
+            "  $perf = Get-CimInstance -Namespace root\\cimv2 -ClassName Win32_PerfFormattedData_Counters_ThermalZoneInformation -ErrorAction SilentlyContinue | "
+            "    Select-Object -First 1 -ExpandProperty Temperature;"
+            "  if ($perf -and $perf -gt 273) { $c = [double]$perf - 273.15; if ($c -gt 5 -and $c -lt 130) { $temp = $c } }"
+            "}"
+            "if ($null -ne $temp) { [math]::Round($temp, 1) }"
+        )
+        try:
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_script],
+                capture_output=True,
+                text=True,
+                timeout=4,
+                check=False,
+            )
+            out = (proc.stdout or "").strip()
+            if proc.returncode == 0 and out:
+                val = float(out.splitlines()[0].strip())
+                if 5.0 <= val <= 130.0:
+                    return round(val, 1)
         except Exception:
-            return None
+            pass
         return None
 
     def collect_gpu_metrics(self) -> dict[str, Any]:

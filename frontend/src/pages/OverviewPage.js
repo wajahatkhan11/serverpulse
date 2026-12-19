@@ -182,15 +182,27 @@ export function OverviewPage() {
       {/* 4 Clean Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricTile
-          label="CPU Usage"
+          label="CPU Usage & Temp"
           value={
             summary.cpu_utilization_percent !== null && summary.cpu_utilization_percent !== undefined
-              ? `${summary.cpu_utilization_percent}%`
+              ? `${summary.cpu_utilization_percent}%${
+                  snap?.cpu_temp_celsius !== null && snap?.cpu_temp_celsius !== undefined
+                    ? ` • ${snap.cpu_temp_celsius.toFixed(0)}°C`
+                    : ""
+                }`
               : null
           }
           percent={summary.cpu_utilization_percent}
           status={summary.cpu_utilization_percent >= 85 ? "warning" : "neutral"}
-          detail={dev?.cpu_model || `${summary.online_devices ?? 0} of ${summary.total_devices ?? 0} hosts online`}
+          detail={
+            dev?.cpu_model
+              ? `${dev.cpu_model}${
+                  snap?.cpu_temp_celsius === null || snap?.cpu_temp_celsius === undefined
+                    ? " (Run as Admin for CPU °C)"
+                    : ""
+                }`
+              : `${summary.online_devices ?? 0} of ${summary.total_devices ?? 0} hosts online`
+          }
         />
         <MetricTile
           label="Memory Usage"
@@ -280,6 +292,22 @@ export function OverviewPage() {
                   [dev.motherboard_vendor, dev.motherboard_model, dev.bios_version]
                     .filter(Boolean)
                     .join(" • ") || "Unavailable",
+                ],
+                [
+                  "CPU / GPU / SSD Temps",
+                  `CPU: ${
+                    snap?.cpu_temp_celsius !== null && snap?.cpu_temp_celsius !== undefined
+                      ? `${snap.cpu_temp_celsius.toFixed(1)}°C`
+                      : "Admin req."
+                  } • GPU: ${
+                    snap?.gpu_temp_celsius !== null && snap?.gpu_temp_celsius !== undefined
+                      ? `${snap.gpu_temp_celsius.toFixed(1)}°C`
+                      : "N/A"
+                  } • SSD: ${
+                    primaryDrive?.temperature_celsius !== null && primaryDrive?.temperature_celsius !== undefined
+                      ? `${primaryDrive.temperature_celsius}°C`
+                      : "N/A"
+                  }`,
                 ],
                 ["Uptime", snap?.uptime_seconds ? formatUptime(snap.uptime_seconds) : "—"],
               ].map(([label, val]) => (

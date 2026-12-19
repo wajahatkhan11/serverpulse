@@ -59,6 +59,50 @@ def setup_initial_admin(payload: SetupAdminRequest) -> dict:
     }
 
 
+@router.post("/register", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
+def register_user(payload: SetupAdminRequest) -> dict:
+    """Create a new ServerPulse user account (first user becomes admin, subsequent users become operator)."""
+    now = utc_now_iso()
+    with db_transaction() as conn:
+        dup = conn.execute("SELECT id FROM users WHERE username = ?", (payload.username,)).fetchone()
+        if dup is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Username '{payload.username}' is already registered.",
+            )
+        existing_count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        assigned_role = "admin" if existing_count == 0 else "operator"
+        pw_hash = hash_password(payload.password)
+        cursor = conn.execute(
+            """
+            INSERT INTO users (username, password_hash, role, full_name, is_active, created_at, last_login_at)
+            VALUES (?, ?, ?, ?, 1, ?, ?)
+            """,
+            (payload.username, pw_hash, assigned_role, payload.full_name, now, now),
+        )
+        user_id = cursor.lastrowid
+        conn.execute(
+            """
+            INSERT INTO audit_events (event_type, severity, summary, created_at)
+            VALUES ('user_registered', 'info', ?, ?)
+            """,
+            (f"New {assigned_role} account '{payload.username}' signed up.", now),
+        )
+
+    token, expires_in = create_access_token(subject=payload.username, role=assigned_role)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_in": expires_in,
+        "user": {
+            "id": user_id,
+            "username": payload.username,
+            "role": assigned_role,
+            "full_name": payload.full_name,
+        },
+    }
+
+
 @router.post("/login", response_model=AuthTokenResponse)
 def login(payload: LoginRequest) -> dict:
     now = utc_now_iso()

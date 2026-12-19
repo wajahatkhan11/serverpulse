@@ -183,3 +183,18 @@ def test_jwt_remains_stable_without_env_secret(tmp_path: Path, monkeypatch: pyte
         me = test_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
         assert me.status_code == 200
         assert me.json()["user"]["username"] == "wajahat"
+
+        # Sign Up a second user via /api/v1/auth/register
+        signup = test_client.post(
+            "/api/v1/auth/register",
+            json={"username": "student2", "password": "StudentPassword123!", "full_name": "Student Two"},
+        )
+        assert signup.status_code == 201
+        assert signup.json()["user"]["role"] == "operator"
+
+        # Duplicate username signup must return 409 Conflict
+        dup = test_client.post(
+            "/api/v1/auth/register",
+            json={"username": "student2", "password": "StudentPassword123!", "full_name": "Duplicate"},
+        )
+        assert dup.status_code == 409
