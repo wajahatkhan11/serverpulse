@@ -142,8 +142,34 @@ pipeline {
 
         stage('9. SonarQube Quality Gate') {
             steps {
-                timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                        CE_TASK_ID=$(grep '^ceTaskId=' .scannerwork/report-task.txt | cut -d'=' -f2)
+                        echo "Waiting for SonarQube Compute Engine task: ${CE_TASK_ID}"
+                        ANALYSIS_ID=""
+                        for i in $(seq 1 40); do
+                            TASK_JSON=$(curl -fsS -u "${SONAR_AUTH_TOKEN}:" "${SONAR_HOST_URL}/api/ce/task?id=${CE_TASK_ID}")
+                            TASK_STATUS=$(echo "${TASK_JSON}" | jq -r '.task.status')
+                            echo "Attempt ${i}: SonarQube CE task status = ${TASK_STATUS}"
+                            if [ "${TASK_STATUS}" = "SUCCESS" ]; then
+                                ANALYSIS_ID=$(echo "${TASK_JSON}" | jq -r '.task.analysisId')
+                                break
+                            elif [ "${TASK_STATUS}" = "FAILED" ] || [ "${TASK_STATUS}" = "CANCELED" ]; then
+                                echo "[FAIL] SonarQube analysis task ${TASK_STATUS}" >&2
+                                exit 1
+                            fi
+                            sleep 3
+                        done
+                        test -n "${ANALYSIS_ID}"
+                        QG_JSON=$(curl -fsS -u "${SONAR_AUTH_TOKEN}:" "${SONAR_HOST_URL}/api/qualitygates/project_status?analysisId=${ANALYSIS_ID}")
+                        echo "${QG_JSON}" | tee reports/sonarqube-quality-gate.json
+                        QG_STATUS=$(echo "${QG_JSON}" | jq -r '.projectStatus.status')
+                        echo "=== SonarQube Quality Gate Status: ${QG_STATUS} ==="
+                        if [ "${QG_STATUS}" != "OK" ]; then
+                            echo "[FAIL] SonarQube Quality Gate did not pass (status=${QG_STATUS})" >&2
+                            exit 1
+                        fi
+                    '''
                 }
             }
         }

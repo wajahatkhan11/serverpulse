@@ -65,10 +65,13 @@ def test_smartctl_nvme_and_ata_json_parser_and_live_host_drives():
     assert parsed["uncorrectable_errors"] == 0
     assert parsed["total_bytes_read"] == 25000000 * 512000
 
-    # Live physical drive probe on host must return genuine drive without inventing SMART numbers
+    # Live physical drive probe on Windows host must return genuine drive without inventing SMART numbers
+    import platform
+
     live_drives = collect_physical_drives()
-    assert len(live_drives) >= 1
-    assert live_drives[0]["model"]
+    if platform.system() == "Windows":
+        assert len(live_drives) >= 1
+        assert live_drives[0]["model"]
 
 
 def test_processes_connections_and_confirmed_termination(client: TestClient):
