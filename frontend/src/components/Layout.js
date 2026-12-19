@@ -26,34 +26,34 @@ import { StatusBadge } from "./DesignSystem";
 
 const NAV_GROUPS = [
   {
-    group: "Core",
+    group: "Overview",
     items: [
-      { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
+      { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
       { to: "/devices", label: "Devices", icon: Server },
     ],
   },
   {
-    group: "System Telemetry",
+    group: "Hardware & System",
     items: [
-      { to: "/hardware", label: "CPU & Hardware", icon: Cpu },
+      { to: "/hardware", label: "CPU & GPU", icon: Cpu },
       { to: "/memory", label: "Memory", icon: MemoryStick },
-      { to: "/storage", label: "Storage Health", icon: HardDrive },
+      { to: "/storage", label: "Storage & SMART", icon: HardDrive },
       { to: "/network", label: "Network", icon: Network },
       { to: "/processes", label: "Processes", icon: ListTree },
     ],
   },
   {
-    group: "Security & Insights",
+    group: "Security & Trends",
     items: [
-      { to: "/security", label: "Security Scanning", icon: ShieldCheck },
+      { to: "/security", label: "Security Scan", icon: ShieldCheck },
       { to: "/alerts", label: "Alerts", icon: Bell },
-      { to: "/history", label: "Historical Monitoring", icon: History },
+      { to: "/history", label: "History", icon: History },
     ],
   },
   {
-    group: "Platform",
+    group: "Setup",
     items: [
-      { to: "/onboarding", label: "Agent Onboarding", icon: PlusSquare },
+      { to: "/onboarding", label: "Add Device", icon: PlusSquare },
       { to: "/settings", label: "Settings", icon: Settings },
     ],
   },
@@ -85,42 +85,44 @@ export function Layout() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-surface-950 text-slate-900 dark:text-slate-100">
-      {/* Sidebar */}
+    <div className="min-h-screen flex bg-[#f4f7fb] dark:bg-surface-950 text-black dark:text-white">
+      {/* Sidebar — Deep Dark Blue / Black in Dark mode, Crisp White + Navy in Light mode */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-60 bg-white dark:bg-surface-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-60 bg-white dark:bg-navy-950 border-r border-slate-200 dark:border-navy-800 flex flex-col transition-transform lg:static lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="h-14 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="h-14 px-4 border-b border-slate-200 dark:border-navy-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded bg-blue-600 text-white flex items-center justify-center">
+            <div className="w-8 h-8 rounded-md bg-navy-600 text-white flex items-center justify-center">
               <Activity className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-sm font-semibold leading-none tracking-tight">ServerPulse</div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Infrastructure Monitor
+              <div className="text-sm font-bold leading-none tracking-tight text-black dark:text-white">
+                ServerPulse
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-blue-300/70 mt-0.5">
+                System Monitor
               </div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+            className="lg:hidden p-1 text-slate-500 hover:text-black dark:hover:text-white"
             aria-label="Close navigation"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4" aria-label="Main Navigation">
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="Main Navigation">
           {NAV_GROUPS.map((section) => (
             <div key={section.group}>
-              <div className="px-2 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-blue-300/60">
                 {section.group}
               </div>
-              <ul className="space-y-0.5">
+              <ul className="space-y-1">
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -130,10 +132,10 @@ export function Layout() {
                         end={item.end}
                         onClick={() => setMobileOpen(false)}
                         className={({ isActive }) =>
-                          `flex items-center gap-2.5 px-2.5 py-1.5 rounded text-xs font-medium transition-colors ${
+                          `flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium transition-colors ${
                             isActive
-                              ? "bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300"
-                              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
+                              ? "bg-navy-600 text-white"
+                              : "text-slate-700 hover:bg-slate-100 hover:text-black dark:text-slate-300 dark:hover:bg-navy-800 dark:hover:text-white"
                           }`
                         }
                       >
@@ -148,16 +150,16 @@ export function Layout() {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-slate-200 dark:border-slate-800 text-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-            <span className="truncate font-medium text-slate-800 dark:text-slate-200">
+        <div className="p-3.5 border-t border-slate-200 dark:border-navy-800 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="truncate font-semibold text-black dark:text-white">
               {user?.username || "Operator"}
             </span>
-            <span className="uppercase text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
+            <span className="uppercase text-[10px] font-semibold px-2 py-0.5 rounded bg-navy-600/10 text-navy-700 dark:bg-navy-800 dark:text-blue-300">
               {user?.role || "admin"}
             </span>
           </div>
-          <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             Built by Wajahat • v{health?.version || "1.0.0"}
           </div>
         </div>
@@ -165,37 +167,37 @@ export function Layout() {
 
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 px-4 lg:px-6 bg-white dark:bg-surface-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <header className="h-14 px-4 lg:px-6 bg-white dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded border border-slate-200 dark:border-slate-800"
+              className="lg:hidden p-1.5 rounded border border-slate-200 dark:border-navy-800"
               aria-label="Open navigation"
             >
               <Menu className="w-4 h-4" />
             </button>
             <StatusBadge
               status={health ? "healthy" : "offline"}
-              label={health ? `API Healthy (${health.operating_mode})` : "API Unreachable"}
+              label={health ? "Live" : "Offline"}
             />
             {isTauriDesktop && (
-              <StatusBadge status="info" label="Tauri Desktop Shell" />
+              <StatusBadge status="info" label="Desktop" />
             )}
             {devices.length > 0 && (
-              <div className="hidden sm:flex items-center gap-2 text-xs">
-                <label htmlFor="active-device-select" className="text-slate-500 dark:text-slate-400">
-                  Target Host:
+              <div className="hidden sm:flex items-center gap-2 text-xs min-w-0">
+                <label htmlFor="active-device-select" className="text-slate-500 dark:text-slate-400 shrink-0">
+                  PC:
                 </label>
                 <select
                   id="active-device-select"
                   value={selectedDeviceId}
                   onChange={(e) => setSelectedDeviceId(e.target.value)}
-                  className="bg-slate-50 dark:bg-surface-850 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-blue-600"
+                  className="bg-slate-50 dark:bg-surface-900 border border-slate-300 dark:border-navy-700 text-black dark:text-white rounded-md px-2.5 py-1 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-navy-600 max-w-xs truncate"
                 >
                   {devices.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.name} ({d.hostname}) — {d.status}
+                      {d.name} — {d.status}
                     </option>
                   ))}
                 </select>
@@ -203,34 +205,46 @@ export function Layout() {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleManualRefresh}
               disabled={syncing}
               title="Refresh telemetry"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-300 dark:border-navy-700 text-xs font-medium text-black dark:text-white hover:bg-slate-100 dark:hover:bg-navy-800"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden md:inline">Refresh</span>
             </button>
+
+            {/* Clear Dark / Light Theme Toggle Button */}
             <button
               type="button"
               onClick={toggleTheme}
-              title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
               aria-label="Toggle color theme"
-              className="p-1.5 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-navy-600 hover:bg-navy-700 text-white text-xs font-medium transition-colors"
             >
-              {theme === "dark" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              {theme === "dark" ? (
+                <>
+                  <Sun className="w-3.5 h-3.5" />
+                  <span>Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5" />
+                  <span>Dark</span>
+                </>
+              )}
             </button>
+
             <button
               type="button"
               onClick={logout}
               title="Sign out"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-300 dark:border-navy-700 text-xs font-medium text-black dark:text-white hover:bg-slate-100 dark:hover:bg-navy-800"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span className="hidden md:inline">Sign Out</span>
             </button>
           </div>
         </header>

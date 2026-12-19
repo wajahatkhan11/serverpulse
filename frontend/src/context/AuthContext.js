@@ -118,6 +118,21 @@ export function AuthProvider({ children }) {
     };
   }, [user, refreshDevices]);
 
+  const ensureLocalPcAutoConnected = useCallback(async () => {
+    if (process.env.NODE_ENV === "test") return;
+    try {
+      const list = await refreshDevices();
+      const hasOnline = list.some((d) => d.status === "online");
+      if (!hasOnline) {
+        await apiRequest("/api/v1/agent/local/auto", {
+          method: "POST",
+          body: JSON.stringify({ enabled: true, interval_seconds: 5 }),
+        });
+        await refreshDevices();
+      }
+    } catch (_ignore) {}
+  }, [refreshDevices]);
+
   const setupInitialAdmin = async (username, password, fullName) => {
     const res = await apiRequest("/api/v1/auth/setup", {
       method: "POST",
@@ -127,7 +142,7 @@ export function AuthProvider({ children }) {
     setUser(res.user);
     setInitialized(true);
     await refreshHealthAndStatus();
-    await refreshDevices();
+    await ensureLocalPcAutoConnected();
     return res;
   };
 
@@ -139,7 +154,7 @@ export function AuthProvider({ children }) {
     setStoredToken(res.access_token);
     setUser(res.user);
     await refreshHealthAndStatus();
-    await refreshDevices();
+    await ensureLocalPcAutoConnected();
     return res;
   };
 

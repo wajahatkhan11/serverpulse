@@ -1,7 +1,16 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, ArrowRight, Play, PlusSquare, Server, Square } from "lucide-react";
-import { apiRequest, formatTimestamp, formatUptime } from "../api/client";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Activity, Cpu, HardDrive, Monitor, Play, PlusSquare, Square } from "lucide-react";
+import { apiRequest, formatBytes, formatTimestamp, formatUptime } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import {
   EmptyState,
@@ -14,8 +23,9 @@ import {
 } from "../components/DesignSystem";
 
 export function OverviewPage() {
-  const { liveTick, refreshDevices } = useAuth();
+  const { liveTick, selectedDeviceId, refreshDevices } = useAuth();
   const [data, setData] = useState(null);
+  const [deviceDetail, setDeviceDetail] = useState(null);
   const [autoLocal, setAutoLocal] = useState(false);
   const [collectingLocal, setCollectingLocal] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -26,6 +36,21 @@ export function OverviewPage() {
       setError(null);
       const res = await apiRequest("/api/v1/overview");
       setData(res);
+
+      const activeId =
+        selectedDeviceId ||
+        res.devices?.find((d) => d.status === "online")?.id ||
+        res.devices?.[0]?.id;
+
+      if (activeId) {
+        try {
+          const det = await apiRequest(`/api/v1/devices/${activeId}`);
+          setDeviceDetail(det);
+        } catch (_ignore) {}
+      } else {
+        setDeviceDetail(null);
+      }
+
       try {
         const localSt = await apiRequest("/api/v1/agent/local/status");
         setAutoLocal(Boolean(localSt.auto_monitoring));
@@ -35,7 +60,7 @@ export function OverviewPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedDeviceId]);
 
   useEffect(() => {
     loadOverview();
@@ -71,45 +96,61 @@ export function OverviewPage() {
     }
   };
 
-  if (loading) return <LoadingState label="Querying ServerPulse SQLite store..." />;
+  if (loading) return <LoadingState label="Detecting PC hardware & loading live metrics..." />;
 
   const summary = data?.summary || {};
+  const dev = deviceDetail?.device;
+  const snap = deviceDetail?.latest_metrics;
+  const primaryDrive = deviceDetail?.physical_drives?.[0];
+  const history = (deviceDetail?.history || []).slice(-24).map((h) => ({
+    time: new Date(h.recorded_at).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }),
+    cpu: h.cpu_percent,
+    ram: h.ram_percent,
+  }));
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
-        title="Infrastructure Overview"
-        subtitle={`Operating Mode: ${data?.operating_mode || "centralized"} • Live metrics aggregated from registered hosts`}
+        title="System Dashboard"
+        subtitle={
+          dev
+            ? `${dev.name} • ${dev.os_name} • Auto-updating live hardware telemetry`
+            : "Unified system health and live hardware specifications"
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleSampleLocalNow}
               disabled={collectingLocal}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 text-xs font-medium"
             >
-              <Activity className="w-3.5 h-3.5 text-blue-600" />
-              <span>{collectingLocal ? "Sampling Host..." : "Sample Local Machine"}</span>
+              <Activity className="w-3.5 h-3.5 text-navy-600 dark:text-blue-400" />
+              <span>{collectingLocal ? "Scanning PC..." : "Sample Local Machine"}</span>
             </button>
             <button
               type="button"
               onClick={handleToggleAutoLocal}
               disabled={collectingLocal}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium ${
                 autoLocal
                   ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                  : "border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  : "border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800"
               }`}
             >
               {autoLocal ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-              <span>{autoLocal ? "Live Local Agent: ON (5s)" : "Start Live Local Agent"}</span>
+              <span>{autoLocal ? "Live Sync: ON" : "Start Live Sync"}</span>
             </button>
             <Link
               to="/onboarding"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-navy-600 hover:bg-navy-700 text-white text-xs font-medium"
             >
               <PlusSquare className="w-3.5 h-3.5" />
-              <span>Enroll Remote Host</span>
+              <span>Add Device</span>
             </Link>
           </div>
         }
@@ -120,182 +161,273 @@ export function OverviewPage() {
       {data?.is_empty_installation && (
         <Panel
           title="Welcome to ServerPulse — Empty Installation Onboarding"
-          subtitle="No devices have reported telemetry yet. ServerPulse never populates fake demo values."
-          className="mb-5"
+          subtitle="Click 'Sample Local Machine' above to detect this PC's real hardware immediately."
         >
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-300">
-            <div className="space-y-1 max-w-2xl">
-              <p>
-                To begin monitoring this workstation or remote Linux/Windows servers, register a host and start the
-                lightweight local monitoring agent (<code className="font-mono">python -m agent.serverpulse_agent</code>).
-              </p>
-              <p className="text-slate-500 dark:text-slate-400">
-                Supports Standalone local monitoring, Centralized multi-host fleets, and Hybrid Tauri desktop connections.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Link
-                to="/onboarding"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white font-medium"
-              >
-                <span>Open Agent Onboarding</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                to="/devices"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium"
-              >
-                <Server className="w-3.5 h-3.5" />
-                <span>Manage Devices</span>
-              </Link>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-300">
+            <p>
+              No telemetry snapshots are stored yet. ServerPulse only displays real hardware readings from your PC
+              or remote agents.
+            </p>
+            <button
+              type="button"
+              onClick={handleSampleLocalNow}
+              className="px-4 py-2 rounded-md bg-navy-600 hover:bg-navy-700 text-white font-medium shrink-0"
+            >
+              Detect This PC Now
+            </button>
           </div>
         </Panel>
       )}
 
-      {/* Primary KPI Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-5">
-        <MetricTile label="Registered Hosts" value={summary.total_devices ?? 0} />
+      {/* 4 Clean Primary KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricTile
-          label="Online Hosts"
-          value={summary.online_devices ?? 0}
-          status={(summary.online_devices ?? 0) > 0 ? "healthy" : "neutral"}
-        />
-        <MetricTile
-          label="Offline Hosts"
-          value={summary.offline_devices ?? 0}
-          status={(summary.offline_devices ?? 0) > 0 ? "warning" : "neutral"}
-        />
-        <MetricTile
-          label="Open Alerts"
-          value={summary.open_alerts ?? 0}
-          status={(summary.open_alerts ?? 0) > 0 ? "critical" : "healthy"}
-        />
-        <MetricTile
-          label="Avg CPU Load"
+          label="CPU Usage"
           value={
             summary.cpu_utilization_percent !== null && summary.cpu_utilization_percent !== undefined
               ? `${summary.cpu_utilization_percent}%`
               : null
           }
+          percent={summary.cpu_utilization_percent}
+          status={summary.cpu_utilization_percent >= 85 ? "warning" : "neutral"}
+          detail={dev?.cpu_model || `${summary.online_devices ?? 0} of ${summary.total_devices ?? 0} hosts online`}
         />
         <MetricTile
-          label="Avg Memory"
+          label="Memory Usage"
           value={
             summary.ram_utilization_percent !== null && summary.ram_utilization_percent !== undefined
               ? `${summary.ram_utilization_percent}%`
               : null
           }
+          percent={summary.ram_utilization_percent}
+          status={summary.ram_utilization_percent >= 85 ? "warning" : "neutral"}
+          detail={
+            snap
+              ? `${formatBytes(snap.ram_used_bytes)} / ${formatBytes(snap.ram_total_bytes)}`
+              : "Physical RAM allocation"
+          }
         />
         <MetricTile
-          label="Avg Storage"
+          label="Storage & Disk Health"
           value={
             summary.storage_utilization_percent !== null && summary.storage_utilization_percent !== undefined
               ? `${summary.storage_utilization_percent}%`
               : null
           }
+          percent={summary.storage_utilization_percent}
+          status={summary.storage_utilization_percent >= 90 ? "critical" : "neutral"}
+          detail={
+            primaryDrive
+              ? `${primaryDrive.smart_status_text || "Healthy"}${
+                  primaryDrive.temperature_celsius ? ` • ${primaryDrive.temperature_celsius}°C` : ""
+                } • ${primaryDrive.model || primaryDrive.drive_identifier}`
+              : "Logical volume & SMART status"
+          }
         />
         <MetricTile
-          label="Max Host Uptime"
-          value={summary.max_uptime_seconds ? formatUptime(summary.max_uptime_seconds) : null}
+          label={snap?.gpu_util_percent !== null && snap?.gpu_util_percent !== undefined ? "GPU & Uptime" : "Fleet & Uptime"}
+          value={
+            snap?.gpu_util_percent !== null && snap?.gpu_util_percent !== undefined
+              ? `${snap.gpu_util_percent.toFixed(0)}%${snap.gpu_temp_celsius ? ` • ${Math.round(snap.gpu_temp_celsius)}°C` : ""}`
+              : summary.max_uptime_seconds
+              ? formatUptime(summary.max_uptime_seconds)
+              : null
+          }
+          percent={snap?.gpu_util_percent}
+          detail={
+            dev?.gpu_model
+              ? `${dev.gpu_model} • Up ${formatUptime(summary.max_uptime_seconds)}`
+              : `${summary.online_devices ?? 0} online • ${summary.open_alerts ?? 0} open alerts`
+          }
         />
       </div>
 
-      {/* Registered Fleet Snapshot */}
-      <Panel title="Registered Fleet Status" subtitle="Real-time heartbeat and utilization state" className="mb-5">
-        {!data?.devices?.length ? (
-          <EmptyState
-            title="No Registered Devices"
-            description="Register your first host via Agent Onboarding or Devices to collect genuine hardware metrics."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                  <th className="py-2 pr-3 font-medium">Device</th>
-                  <th className="py-2 px-3 font-medium">Hostname / IP</th>
-                  <th className="py-2 px-3 font-medium">OS</th>
-                  <th className="py-2 px-3 font-medium">Status</th>
-                  <th className="py-2 px-3 font-medium">CPU</th>
-                  <th className="py-2 px-3 font-medium">RAM</th>
-                  <th className="py-2 pl-3 font-medium">Last Heartbeat</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 tabular-nums">
-                {data.devices.map((dev) => (
-                  <tr key={dev.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="py-2.5 pr-3 font-medium">
-                      <Link to={`/devices/${dev.id}`} className="text-blue-600 dark:text-blue-400 hover:underline">
-                        {dev.name}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 px-3 font-mono text-[11px]">
-                      {dev.hostname} {dev.ip_address ? `(${dev.ip_address})` : ""}
-                    </td>
-                    <td className="py-2.5 px-3">{dev.os_name}</td>
-                    <td className="py-2.5 px-3">
-                      <StatusBadge status={dev.status} />
-                    </td>
-                    <td className="py-2.5 px-3">
-                      {dev.latest_metrics ? `${dev.latest_metrics.cpu_percent.toFixed(1)}%` : "—"}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      {dev.latest_metrics ? `${dev.latest_metrics.ram_percent.toFixed(1)}%` : "—"}
-                    </td>
-                    <td className="py-2.5 pl-3 text-slate-500">{formatTimestamp(dev.last_heartbeat_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
+      {/* Auto-Detected PC Hardware Specifications + Live Trend Chart */}
+      {dev && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <Panel
+            title="Detected PC Hardware Specifications"
+            subtitle={`Automatically collected from ${dev.hostname}`}
+            actions={<StatusBadge status={dev.status} />}
+            className="lg:col-span-5"
+          >
+            <dl className="divide-y divide-slate-100 dark:divide-navy-800 text-xs">
+              {[
+                ["Processor", dev.cpu_model || "Detecting..."],
+                [
+                  "Cores / Threads",
+                  dev.cpu_cores ? `${dev.cpu_cores} Cores / ${dev.cpu_threads || "?"} Threads` : "—",
+                ],
+                ["Total RAM", dev.total_ram_bytes ? formatBytes(dev.total_ram_bytes) : "—"],
+                [
+                  "Graphics (GPU)",
+                  dev.gpu_model
+                    ? `${dev.gpu_model}${dev.gpu_driver ? ` (v${dev.gpu_driver})` : ""}`
+                    : "Integrated / Unavailable",
+                ],
+                [
+                  "Primary Drive",
+                  primaryDrive
+                    ? `${primaryDrive.model || primaryDrive.drive_identifier} (${formatBytes(
+                        primaryDrive.capacity_bytes
+                      )})`
+                    : "Pending disk probe",
+                ],
+                ["Operating System", `${dev.os_name} (${dev.os_arch || "x64"})`],
+                ["IP Address", dev.ip_address || "—"],
+                [
+                  "Motherboard / BIOS",
+                  [dev.motherboard_vendor, dev.motherboard_model, dev.bios_version]
+                    .filter(Boolean)
+                    .join(" • ") || "Unavailable",
+                ],
+                ["Uptime", snap?.uptime_seconds ? formatUptime(snap.uptime_seconds) : "—"],
+              ].map(([label, val]) => (
+                <div key={label} className="py-2 flex items-center justify-between gap-3">
+                  <dt className="text-slate-500 dark:text-slate-400 shrink-0">{label}</dt>
+                  <dd className="font-medium text-right text-black dark:text-white tabular-nums truncate">
+                    {val}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-navy-800 flex flex-wrap gap-2 text-xs">
+              <Link
+                to="/hardware"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-navy-800 hover:bg-navy-600 hover:text-white font-medium"
+              >
+                <Cpu className="w-3.5 h-3.5" /> Full Hardware
+              </Link>
+              <Link
+                to="/storage"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-navy-800 hover:bg-navy-600 hover:text-white font-medium"
+              >
+                <HardDrive className="w-3.5 h-3.5" /> SMART Disk Health
+              </Link>
+              <Link
+                to={`/devices/${dev.id}`}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-navy-800 hover:bg-navy-600 hover:text-white font-medium"
+              >
+                <Monitor className="w-3.5 h-3.5" /> Device Details
+              </Link>
+            </div>
+          </Panel>
 
-      {/* Alerts & Events Two-Column Activity */}
+          <Panel
+            title="Live CPU & Memory Trend (%)"
+            subtitle="Real-time readings stored in SQLite (updates every 5s)"
+            className="lg:col-span-7"
+          >
+            {history.length < 2 ? (
+              <EmptyState
+                title="Collecting Initial Live Samples..."
+                description="Live trend curves appear automatically as soon as 2 heartbeats are recorded."
+              />
+            ) : (
+              <div className="h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={history}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e3a8a" opacity={0.25} />
+                    <XAxis dataKey="time" tick={{ fontSize: 11 }} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
+                    <Tooltip />
+                    <Area
+                      type="monotone"
+                      dataKey="cpu"
+                      stroke="#2563eb"
+                      fill="#2563eb"
+                      fillOpacity={0.2}
+                      strokeWidth={2}
+                      name="CPU %"
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="ram"
+                      stroke="#93c5fd"
+                      fill="#93c5fd"
+                      fillOpacity={0.12}
+                      strokeWidth={2}
+                      name="RAM %"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      {/* Simplified Fleet & Recent Alerts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Panel title="Recent Alerts" subtitle="Latest threshold violations stored in SQLite">
-          {!data?.recent_alerts?.length ? (
+        <Panel title={`Connected Devices (${summary.total_devices ?? 0})`}>
+          {!data?.devices?.length ? (
             <EmptyState
-              title="No Alerts Triggered"
-              description="Threshold alerts for CPU, RAM, disk space, SMART health, temperature, and ClamAV appear here."
+              title="No Devices Connected"
+              description="Click 'Detect This PC Now' above or enroll a remote server."
             />
           ) : (
-            <ul className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
-              {data.recent_alerts.map((a) => (
-                <li key={a.id} className="py-2.5 flex items-start justify-between gap-3">
-                  <div>
-                    <div className="font-medium text-slate-900 dark:text-slate-100">{a.title}</div>
-                    <div className="text-slate-500 dark:text-slate-400 mt-0.5">{a.message}</div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <StatusBadge status={a.severity} />
-                    <div className="text-[11px] text-slate-400 mt-1 tabular-nums">
-                      {formatTimestamp(a.triggered_at)}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs tabular-nums">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-navy-800 text-slate-500 dark:text-slate-400">
+                    <th className="py-2 pr-3 font-medium">Host</th>
+                    <th className="py-2 px-3 font-medium">Status</th>
+                    <th className="py-2 px-3 font-medium">CPU</th>
+                    <th className="py-2 px-3 font-medium">RAM</th>
+                    <th className="py-2 pl-3 font-medium">Heartbeat</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-navy-800">
+                  {data.devices.map((d) => (
+                    <tr key={d.id} className="hover:bg-slate-50 dark:hover:bg-navy-800/50">
+                      <td className="py-2.5 pr-3 font-medium">
+                        <Link
+                          to={`/devices/${d.id}`}
+                          className="text-navy-600 dark:text-blue-400 hover:underline"
+                        >
+                          {d.name}
+                        </Link>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <StatusBadge status={d.status} />
+                      </td>
+                      <td className="py-2.5 px-3">
+                        {d.latest_metrics ? `${d.latest_metrics.cpu_percent.toFixed(1)}%` : "—"}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        {d.latest_metrics ? `${d.latest_metrics.ram_percent.toFixed(1)}%` : "—"}
+                      </td>
+                      <td className="py-2.5 pl-3 text-slate-500">{formatTimestamp(d.last_heartbeat_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Panel>
 
-        <Panel title="Recent Monitoring Events" subtitle="Audit trail of registrations, configuration changes, and logins">
-          {!data?.recent_events?.length ? (
-            <EmptyState title="No Events Recorded" description="Platform activity events will appear here." />
+        <Panel
+          title={`Recent Alerts (${summary.open_alerts ?? 0} Open)`}
+          actions={
+            <Link to="/alerts" className="text-xs font-medium text-navy-600 dark:text-blue-400 hover:underline">
+              View All
+            </Link>
+          }
+        >
+          {!data?.recent_alerts?.length ? (
+            <EmptyState
+              title="All Systems Healthy"
+              description="No threshold alerts have been triggered."
+            />
           ) : (
-            <ul className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
-              {data.recent_events.map((ev) => (
-                <li key={ev.id} className="py-2.5 flex items-start justify-between gap-3">
+            <ul className="divide-y divide-slate-100 dark:divide-navy-800 text-xs">
+              {data.recent_alerts.slice(0, 5).map((a) => (
+                <li key={a.id} className="py-2.5 flex items-start justify-between gap-3">
                   <div>
-                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 mr-2">
-                      {ev.event_type}
-                    </span>
-                    <span>{ev.summary}</span>
+                    <div className="font-medium text-black dark:text-white">{a.title}</div>
+                    <div className="text-slate-500 dark:text-slate-400 mt-0.5">{a.message}</div>
                   </div>
-                  <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
-                    {formatTimestamp(ev.created_at)}
-                  </span>
+                  <StatusBadge status={a.severity} />
                 </li>
               ))}
             </ul>

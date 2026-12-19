@@ -172,14 +172,14 @@ describe("ServerPulse Milestone 1 Frontend Foundation", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText("No reading").length).toBeGreaterThanOrEqual(3);
 
-    // Navigate to Security Scanning and verify honest ClamAV unavailability banner
-    fireEvent.click(screen.getByRole("link", { name: /Security Scanning/i }));
+    // Navigate to Security Scan and verify honest ClamAV unavailability banner
+    fireEvent.click(screen.getByRole("link", { name: /Security Scan/i }));
     expect(
       await screen.findByText(/Unavailable — ClamAV Not Installed on Host/i)
     ).toBeInTheDocument();
 
-    // Navigate to Storage Health and verify smartctl notice
-    fireEvent.click(screen.getByRole("link", { name: /Storage Health/i }));
+    // Navigate to Storage & SMART and verify smartctl notice
+    fireEvent.click(screen.getByRole("link", { name: /Storage & SMART/i }));
     expect(
       await screen.findByText(/Strict separation between logical OS filesystem capacity/i)
     ).toBeInTheDocument();

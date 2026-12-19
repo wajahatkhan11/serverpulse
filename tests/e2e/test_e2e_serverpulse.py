@@ -127,11 +127,10 @@ def test_end_to_end_serverpulse_browser_workflow(live_stack: dict[str, str]):
         page.fill("#password", "E2eStrongPass123!")
         page.get_by_role("button", name="Initialize Administrator & Continue").click()
 
-        # 2. Overview loads with Empty Installation Onboarding, then samples real local host
-        page.get_by_text("Infrastructure Overview").wait_for(timeout=10000)
-        page.get_by_text("Welcome to ServerPulse").wait_for(timeout=5000)
-        page.get_by_role("button", name="Sample Local Machine").click()
-        page.locator("table").get_by_text("(Local Host)").first.wait_for(timeout=20000)
+        # 2. Dashboard automatically detects this PC's hardware & live metrics upon login
+        page.get_by_text("System Dashboard").wait_for(timeout=15000)
+        page.get_by_text("Detected PC Hardware Specifications").wait_for(timeout=20000)
+        page.locator("table").get_by_text("(Local Host)").first.wait_for(timeout=15000)
 
         # 3. Device Management & Registration + Device Details
         page.get_by_role("link", name="Devices", exact=True).click()
@@ -144,17 +143,17 @@ def test_end_to_end_serverpulse_browser_workflow(live_stack: dict[str, str]):
         page.get_by_role("link", name="Staging-Edge-Node").click()
         page.get_by_text("Hardware & OS Identification").wait_for(timeout=5000)
 
-        # 4. Monitoring views (CPU/Hardware, Storage Health, Alerts, Security Scanning)
-        page.get_by_role("link", name="CPU & Hardware").click()
+        # 4. Monitoring views (CPU & GPU, Storage & SMART, Alerts, Security Scan)
+        page.get_by_role("link", name="CPU & GPU").click()
         page.get_by_text("CPU, GPU & Hardware Telemetry").wait_for(timeout=5000)
 
-        page.get_by_role("link", name="Storage Health").click()
+        page.get_by_role("link", name="Storage & SMART").click()
         page.get_by_text("Physical Drives & SMART Telemetry").wait_for(timeout=5000)
 
         page.get_by_role("link", name="Alerts").click()
         page.get_by_text("Alerts & Threshold Policies").wait_for(timeout=5000)
 
-        page.get_by_role("link", name="Security Scanning").click()
+        page.get_by_role("link", name="Security Scan").click()
         page.get_by_text("Security Scanning (ClamAV Integration)").wait_for(timeout=5000)
 
         browser.close()

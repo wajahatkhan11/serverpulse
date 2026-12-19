@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { Activity, Lock, Server } from "lucide-react";
+import { Activity, Lock, Moon, Server, Sun } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getApiBaseUrl, setApiBaseUrl } from "../api/client";
 import { ErrorBanner } from "../components/DesignSystem";
 
 export function AuthPage() {
-  const { initialized, backendError, setupInitialAdmin, login, refreshHealthAndStatus } = useAuth();
+  const { initialized, backendError, theme, toggleTheme, setupInitialAdmin, login, refreshHealthAndStatus } = useAuth();
   const [username, setUsername] = useState(initialized ? "" : "wajahat");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("Wajahat");
@@ -37,20 +37,30 @@ export function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-surface-950 p-4">
-      <div className="w-full max-w-md bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-md p-6">
-        <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-200 dark:border-slate-800">
-          <div className="w-8 h-8 rounded bg-blue-600 text-white flex items-center justify-center">
-            <Activity className="w-4 h-4" />
+    <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb] dark:bg-surface-950 p-4">
+      <div className="w-full max-w-md bg-white dark:bg-surface-900 border border-slate-200 dark:border-navy-800 rounded-lg p-6">
+        <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200 dark:border-navy-800">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-md bg-navy-600 text-white flex items-center justify-center">
+              <Activity className="w-4 h-4" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-black dark:text-white">
+                ServerPulse
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                System Health &amp; Hardware Monitor
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              ServerPulse
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Unified System Health and Infrastructure Monitoring
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-navy-600 hover:bg-navy-700 text-white text-xs font-medium"
+          >
+            {theme === "dark" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span>{theme === "dark" ? "Light" : "Dark"}</span>
+          </button>
         </div>
 
         {backendError && (
