@@ -28,15 +28,24 @@ REPORTS_DIR = PROJECT_ROOT / "evidence" / "reports"
 FRONTEND_BUILD = PROJECT_ROOT / "frontend" / "build"
 
 
+_ALLOWED_SPA_FILES: frozenset[str] = (
+    frozenset(
+        "/" + p.relative_to(FRONTEND_BUILD).as_posix()
+        for p in FRONTEND_BUILD.rglob("*")
+        if p.is_file()
+    )
+    if FRONTEND_BUILD.exists()
+    else frozenset()
+)
+
+
 class _SpaHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args) -> None:
         pass
 
     def do_GET(self) -> None:
-        base_dir = FRONTEND_BUILD.resolve()
-        candidate = Path(self.translate_path(self.path)).resolve()
-        is_safe = candidate == base_dir or base_dir in candidate.parents
-        if (not is_safe or not candidate.exists()) and not self.path.startswith("/static/"):
+        req_path = self.path.split("?", 1)[0]
+        if req_path not in _ALLOWED_SPA_FILES:
             self.path = "/index.html"
         super().do_GET()
 
