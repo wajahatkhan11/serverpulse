@@ -33,7 +33,6 @@ npm-debug.log*
 
 # Desktop / Tauri / Rust
 desktop/src-tauri/target/
-Cargo.lock
 
 # Java / Maven
 java-component/target/
@@ -48,6 +47,7 @@ java-component/target/
 *.pem
 *.key
 *.secret
+LOCAL_PORTS_AND_PASSWORDS.txt
 
 # OS & Editor
 .DS_Store

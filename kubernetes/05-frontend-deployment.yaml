@@ -15,24 +15,25 @@ spec:
       labels:
         app: serverpulse-frontend
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: frontend
           image: serverpulse-frontend:latest
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 80
+            - containerPort: 8080
               name: http
           readinessProbe:
             httpGet:
               path: /
-              port: 80
+              port: 8080
             initialDelaySeconds: 3
             periodSeconds: 10
             timeoutSeconds: 3
           livenessProbe:
             httpGet:
               path: /
-              port: 80
+              port: 8080
             initialDelaySeconds: 10
             periodSeconds: 20
             timeoutSeconds: 4
@@ -40,6 +41,8 @@ spec:
             requests:
               cpu: "50m"
               memory: "64Mi"
+              ephemeral-storage: "64Mi"
             limits:
               cpu: "250m"
               memory: "192Mi"
+              ephemeral-storage: "256Mi"

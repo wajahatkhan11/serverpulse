@@ -33,8 +33,10 @@ class _SpaHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
     def do_GET(self) -> None:
-        candidate = Path(self.translate_path(self.path))
-        if not candidate.exists() and not self.path.startswith("/static/"):
+        base_dir = FRONTEND_BUILD.resolve()
+        candidate = Path(self.translate_path(self.path)).resolve()
+        is_safe = candidate == base_dir or base_dir in candidate.parents
+        if (not is_safe or not candidate.exists()) and not self.path.startswith("/static/"):
             self.path = "/index.html"
         super().do_GET()
 
@@ -229,7 +231,7 @@ def main() -> None:
                     "name": "WSL2-Build-Server",
                     "hostname": "ubuntu-ci-node",
                     "os_name": "Ubuntu 26.04.1 LTS",
-                    "ip_address": "172.19.0.2",
+                    "ip_address": os.getenv("SERVERPULSE_WSL_IP", "localhost"),
                     "cpu_model": "Intel Core i9-14900HX (WSL2)",
                     "cpu_cores": 16,
                     "total_ram_bytes": 8160437862,

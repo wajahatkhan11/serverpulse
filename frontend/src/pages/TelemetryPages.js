@@ -769,7 +769,7 @@ export function ProcessesPage() {
                       <td className="py-1.5 px-3">{s.display_name}</td>
                       <td className="py-1.5 px-3">
                         <StatusBadge
-                          status={s.status === "running" || s.status === "running" ? "online" : "offline"}
+                          status={s.status === "running" || s.status === "active" ? "online" : "offline"}
                           label={s.status}
                         />
                       </td>

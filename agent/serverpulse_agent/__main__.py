@@ -66,9 +66,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.once:
         res = client.send_heartbeat_once()
         logging.info("Single heartbeat completed: %s", res)
-        return 0
-
-    client.run_forever(interval_seconds=args.interval)
+    else:
+        client.run_forever(interval_seconds=args.interval)
     return 0
 
 

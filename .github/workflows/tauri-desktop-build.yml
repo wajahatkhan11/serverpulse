@@ -20,10 +20,10 @@ jobs:
           node-version: "20"
 
       - name: Setup Rust stable toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
       - name: Cache Rust cargo registry & target
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "desktop/src-tauri -> target"
 
@@ -44,6 +44,7 @@ jobs:
         with:
           name: ServerPulse-Windows-Desktop-Installer
           path: |
+            desktop/src-tauri/Cargo.lock
             desktop/src-tauri/target/release/serverpulse-desktop.exe
             desktop/src-tauri/target/release/bundle/nsis/*.exe
             desktop/src-tauri/target/release/bundle/msi/*.msi

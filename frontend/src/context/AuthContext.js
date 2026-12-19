@@ -93,7 +93,7 @@ export function AuthProvider({ children }) {
       }
       if (active) setLoading(false);
     }
-    bootstrap();
+    void bootstrap();
     return () => {
       active = false;
     };

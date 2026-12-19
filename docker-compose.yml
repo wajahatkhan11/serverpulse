@@ -34,7 +34,7 @@ services:
       serverpulse-backend:
         condition: service_healthy
     ports:
-      - "3005:80"
+      - "3005:8080"
     deploy:
       resources:
         limits:

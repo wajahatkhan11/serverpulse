@@ -15,9 +15,8 @@ RUN groupadd -r serverpulse && useradd -r -g serverpulse -d /app serverpulse \
     && mkdir -p /data/quarantine \
     && chown -R serverpulse:serverpulse /app /data
 
-COPY backend/requirements.txt /app/backend/requirements.txt
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r /app/backend/requirements.txt
+COPY backend/requirements.lock /app/backend/requirements.lock
+RUN pip install --no-cache-dir --only-binary :all: --require-hashes -r /app/backend/requirements.lock
 
 COPY backend /app/backend
 COPY agent /app/agent

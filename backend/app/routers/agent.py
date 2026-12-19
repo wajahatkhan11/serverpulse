@@ -96,7 +96,7 @@ async def _background_local_loop() -> None:
         try:
             await collect_and_persist_local_once()
         except asyncio.CancelledError:
-            break
+            raise
         except Exception:
             pass
         await asyncio.sleep(_bg_interval_seconds)
@@ -104,13 +104,11 @@ async def _background_local_loop() -> None:
 
 async def stop_background_local_collector() -> None:
     global _bg_task
-    if _bg_task is not None and not _bg_task.done():
-        _bg_task.cancel()
-        try:
-            await _bg_task
-        except asyncio.CancelledError:
-            pass
+    task = _bg_task
     _bg_task = None
+    if task is not None and not task.done():
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
 
 @router.post("/api/v1/agent/heartbeat")

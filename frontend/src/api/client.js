@@ -3,14 +3,22 @@ const DEFAULT_API_URL =
     ? process.env.REACT_APP_API_BASE_URL
     : "http://localhost:8000";
 
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 export function getApiBaseUrl() {
   if (typeof window !== "undefined") {
     const custom = window.localStorage.getItem("sp_api_base_url");
     if (custom && custom.trim()) {
-      return custom.trim().replace(/\/+$/, "");
+      return stripTrailingSlashes(custom.trim());
     }
   }
-  return DEFAULT_API_URL.replace(/\/+$/, "");
+  return stripTrailingSlashes(DEFAULT_API_URL);
 }
 
 export function setApiBaseUrl(url) {
@@ -18,7 +26,7 @@ export function setApiBaseUrl(url) {
     if (!url || !url.trim()) {
       window.localStorage.removeItem("sp_api_base_url");
     } else {
-      window.localStorage.setItem("sp_api_base_url", url.trim().replace(/\/+$/, ""));
+      window.localStorage.setItem("sp_api_base_url", stripTrailingSlashes(url.trim()));
     }
   }
 }

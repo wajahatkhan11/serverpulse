@@ -29,8 +29,10 @@ from backend.app.security import ensure_bootstrap_admin_if_configured
 async def lifespan(_app: FastAPI):
     run_migrations()
     ensure_bootstrap_admin_if_configured()
-    yield
-    await agent.stop_background_local_collector()
+    try:
+        yield
+    finally:
+        await agent.stop_background_local_collector()
 
 
 def create_app() -> FastAPI:

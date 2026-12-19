@@ -155,7 +155,7 @@ export function SecurityPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handleRunScan("custom", customPath);
+              void handleRunScan("custom", customPath);
             }}
             className="flex gap-2 text-xs"
           >
