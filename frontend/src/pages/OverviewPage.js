@@ -113,41 +113,37 @@ export function OverviewPage() {
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="System Dashboard"
-        subtitle={
-          dev
-            ? `${dev.name} • ${dev.os_name} • Auto-updating live hardware telemetry`
-            : "Unified system health and live hardware specifications"
-        }
+        subtitle={dev ? `${dev.hostname} • ${dev.os_name}` : "Local & fleet telemetry"}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleSampleLocalNow}
               disabled={collectingLocal}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 text-xs font-medium"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-300 dark:border-[#1e2e4d] hover:bg-slate-100 dark:hover:bg-[#0e172a] text-xs font-medium"
             >
               <Activity className="w-3.5 h-3.5 text-navy-600 dark:text-blue-400" />
-              <span>{collectingLocal ? "Scanning PC..." : "Sample Local Machine"}</span>
+              <span>{collectingLocal ? "Scanning..." : "Sample Local Machine"}</span>
             </button>
             <button
               type="button"
               onClick={handleToggleAutoLocal}
               disabled={collectingLocal}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium ${
                 autoLocal
                   ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                  : "border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800"
+                  : "border border-slate-300 dark:border-[#1e2e4d] hover:bg-slate-100 dark:hover:bg-[#0e172a]"
               }`}
             >
               {autoLocal ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-              <span>{autoLocal ? "Live Sync: ON" : "Start Live Sync"}</span>
+              <span>{autoLocal ? "Live: ON" : "Start Live Sync"}</span>
             </button>
             <Link
               to="/onboarding"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-navy-600 hover:bg-navy-700 text-white text-xs font-medium"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-navy-600 hover:bg-navy-700 text-white text-xs font-medium"
             >
               <PlusSquare className="w-3.5 h-3.5" />
               <span>Add Device</span>
@@ -159,87 +155,93 @@ export function OverviewPage() {
       <ErrorBanner message={error} onRetry={loadOverview} />
 
       {data?.is_empty_installation && (
-        <Panel
-          title="Welcome to ServerPulse — Empty Installation Onboarding"
-          subtitle="Click 'Sample Local Machine' above to detect this PC's real hardware immediately."
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-300">
-            <p>
-              No telemetry snapshots are stored yet. ServerPulse only displays real hardware readings from your PC
-              or remote agents.
-            </p>
+        <Panel title="Welcome to ServerPulse — Empty Installation Onboarding">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
+            <p>No snapshots stored yet. Click below to read this PC&apos;s hardware immediately.</p>
             <button
               type="button"
               onClick={handleSampleLocalNow}
-              className="px-4 py-2 rounded-md bg-navy-600 hover:bg-navy-700 text-white font-medium shrink-0"
+              className="px-3 py-1.5 rounded bg-navy-600 hover:bg-navy-700 text-white font-medium shrink-0"
             >
-              Detect This PC Now
+              Detect This PC
             </button>
           </div>
         </Panel>
       )}
 
-      {/* 4 Clean Primary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricTile
-          label="CPU Usage"
-          value={
-            summary.cpu_utilization_percent !== null && summary.cpu_utilization_percent !== undefined
-              ? `${summary.cpu_utilization_percent}%`
-              : null
-          }
-          percent={summary.cpu_utilization_percent}
-          status={summary.cpu_utilization_percent >= 85 ? "warning" : "neutral"}
-          detail={dev?.cpu_model || `${summary.online_devices ?? 0} of ${summary.total_devices ?? 0} hosts online`}
-        />
-        <MetricTile
-          label="Memory Usage"
-          value={
-            summary.ram_utilization_percent !== null && summary.ram_utilization_percent !== undefined
-              ? `${summary.ram_utilization_percent}%`
-              : null
-          }
-          percent={summary.ram_utilization_percent}
-          status={summary.ram_utilization_percent >= 85 ? "warning" : "neutral"}
-          detail={
-            snap
-              ? `${formatBytes(snap.ram_used_bytes)} / ${formatBytes(snap.ram_total_bytes)}`
-              : "Physical RAM allocation"
-          }
-        />
-        <MetricTile
-          label="Storage & Disk Health"
-          value={
-            summary.storage_utilization_percent !== null && summary.storage_utilization_percent !== undefined
-              ? `${summary.storage_utilization_percent}%`
-              : null
-          }
-          percent={summary.storage_utilization_percent}
-          status={summary.storage_utilization_percent >= 90 ? "critical" : "neutral"}
-          detail={
-            primaryDrive
-              ? `${primaryDrive.smart_status_text || "Healthy"}${
+      {/* Unified Segmented Telemetry Strip (clean commercial monitoring layout) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 dark:border-[#16233b] rounded bg-white dark:bg-[#090f1d] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-[#16233b]">
+        {[
+          {
+            label: "CPU",
+            val:
+              summary.cpu_utilization_percent !== null && summary.cpu_utilization_percent !== undefined
+                ? `${summary.cpu_utilization_percent}%`
+                : "No reading",
+            pct: summary.cpu_utilization_percent,
+            sub: dev?.cpu_model || `${summary.online_devices ?? 0}/${summary.total_devices ?? 0} online`,
+          },
+          {
+            label: "Memory",
+            val:
+              summary.ram_utilization_percent !== null && summary.ram_utilization_percent !== undefined
+                ? `${summary.ram_utilization_percent}%`
+                : "No reading",
+            pct: summary.ram_utilization_percent,
+            sub: snap ? `${formatBytes(snap.ram_used_bytes)} / ${formatBytes(snap.ram_total_bytes)}` : "RAM",
+          },
+          {
+            label: "Storage",
+            val:
+              summary.storage_utilization_percent !== null && summary.storage_utilization_percent !== undefined
+                ? `${summary.storage_utilization_percent}%`
+                : "No reading",
+            pct: summary.storage_utilization_percent,
+            sub: primaryDrive
+              ? `${primaryDrive.smart_status_text || "OK"}${
                   primaryDrive.temperature_celsius ? ` • ${primaryDrive.temperature_celsius}°C` : ""
-                } • ${primaryDrive.model || primaryDrive.drive_identifier}`
-              : "Logical volume & SMART status"
-          }
-        />
-        <MetricTile
-          label={snap?.gpu_util_percent !== null && snap?.gpu_util_percent !== undefined ? "GPU & Uptime" : "Fleet & Uptime"}
-          value={
-            snap?.gpu_util_percent !== null && snap?.gpu_util_percent !== undefined
-              ? `${snap.gpu_util_percent.toFixed(0)}%${snap.gpu_temp_celsius ? ` • ${Math.round(snap.gpu_temp_celsius)}°C` : ""}`
-              : summary.max_uptime_seconds
-              ? formatUptime(summary.max_uptime_seconds)
-              : null
-          }
-          percent={snap?.gpu_util_percent}
-          detail={
-            dev?.gpu_model
-              ? `${dev.gpu_model} • Up ${formatUptime(summary.max_uptime_seconds)}`
-              : `${summary.online_devices ?? 0} online • ${summary.open_alerts ?? 0} open alerts`
-          }
-        />
+                } • ${
+                  primaryDrive.ssd_percent_used !== null && primaryDrive.ssd_percent_used !== undefined
+                    ? `${100 - primaryDrive.ssd_percent_used}% health`
+                    : ""
+                }`
+              : "Disk",
+          },
+          {
+            label: snap?.gpu_util_percent !== null && snap?.gpu_util_percent !== undefined ? "GPU" : "Uptime",
+            val:
+              snap?.gpu_util_percent !== null && snap?.gpu_util_percent !== undefined
+                ? `${snap.gpu_util_percent.toFixed(0)}%${snap.gpu_temp_celsius ? ` • ${Math.round(snap.gpu_temp_celsius)}°C` : ""}`
+                : summary.max_uptime_seconds
+                ? formatUptime(summary.max_uptime_seconds)
+                : "No reading",
+            pct: snap?.gpu_util_percent ?? null,
+            sub: dev?.gpu_model || `${summary.open_alerts ?? 0} open alerts`,
+          },
+        ].map((item) => (
+          <div key={item.label} className="px-4 py-3.5">
+            <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <span>{item.label}</span>
+              {item.pct !== null && item.pct !== undefined && (
+                <span className="font-mono text-[10px]">{Math.round(item.pct)}%</span>
+              )}
+            </div>
+            <div className="mt-1 text-xl font-semibold font-mono tabular-nums text-black dark:text-white">
+              {item.val}
+            </div>
+            {item.pct !== null && item.pct !== undefined && (
+              <div className="mt-2 h-1 w-full bg-slate-200 dark:bg-[#16233b]">
+                <div
+                  className="h-full bg-navy-600 dark:bg-blue-500 transition-all duration-300"
+                  style={{ width: `${Math.min(100, Math.max(0, Number(item.pct)))}%` }}
+                />
+              </div>
+            )}
+            <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 truncate" title={item.sub}>
+              {item.sub}
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* Auto-Detected PC Hardware Specifications + Live Trend Chart */}
