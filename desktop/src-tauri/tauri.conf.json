@@ -5,7 +5,7 @@
   "identifier": "com.wajahat.serverpulse",
   "build": {
     "beforeDevCommand": "npm --prefix ../frontend start",
-    "devUrl": "http://localhost:3000",
+    "devUrl": "http://localhost:3005",
     "beforeBuildCommand": "npm --prefix ../frontend run build",
     "frontendDist": "../../frontend/build"
   },

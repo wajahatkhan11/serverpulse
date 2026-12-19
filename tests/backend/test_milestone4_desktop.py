@@ -16,7 +16,7 @@ def test_tauri_v2_config_reuses_react_frontend_build():
 
     assert conf["productName"] == "ServerPulse"
     assert conf["identifier"] == "com.wajahat.serverpulse"
-    assert conf["build"]["devUrl"] == "http://localhost:3000"
+    assert conf["build"]["devUrl"] == "http://localhost:3005"
     assert conf["build"]["frontendDist"] == "../../frontend/build"
 
     resolved_dist = (conf_path.parent / conf["build"]["frontendDist"]).resolve()

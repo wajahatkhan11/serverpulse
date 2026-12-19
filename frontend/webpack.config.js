@@ -56,7 +56,7 @@ module.exports = (_env, argv) => {
         : []),
     ],
     devServer: {
-      port: 3000,
+      port: 3005,
       host: "127.0.0.1",
       historyApiFallback: true,
       hot: true,
