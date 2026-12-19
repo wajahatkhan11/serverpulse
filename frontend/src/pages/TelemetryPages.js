@@ -101,17 +101,13 @@ export function HardwarePage() {
               detail={dev.cpu_cores ? `${dev.cpu_cores} cores / ${dev.cpu_threads || "?"} threads` : undefined}
             />
             <MetricTile
-              label="CPU Temperature"
+              label="GPU Temperature"
               value={
-                snap?.cpu_temp_celsius !== null && snap?.cpu_temp_celsius !== undefined
-                  ? `${snap.cpu_temp_celsius.toFixed(1)} °C`
-                  : "Admin Req."
+                snap?.gpu_temp_celsius !== null && snap?.gpu_temp_celsius !== undefined
+                  ? `${snap.gpu_temp_celsius.toFixed(1)} °C`
+                  : "Unavailable"
               }
-              detail={
-                snap?.cpu_temp_celsius !== null && snap?.cpu_temp_celsius !== undefined
-                  ? "Live OS/WMI CPU thermal sensor"
-                  : "Run backend as Administrator or start LibreHardwareMonitor for Windows CPU °C"
-              }
+              detail={dev.gpu_model || "Live NVIDIA thermal sensor"}
             />
             <MetricTile
               label="Host Uptime"

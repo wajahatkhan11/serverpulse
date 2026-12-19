@@ -182,27 +182,15 @@ export function OverviewPage() {
       {/* 4 Clean Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricTile
-          label="CPU Usage & Temp"
+          label="CPU Usage"
           value={
             summary.cpu_utilization_percent !== null && summary.cpu_utilization_percent !== undefined
-              ? `${summary.cpu_utilization_percent}%${
-                  snap?.cpu_temp_celsius !== null && snap?.cpu_temp_celsius !== undefined
-                    ? ` • ${snap.cpu_temp_celsius.toFixed(0)}°C`
-                    : ""
-                }`
+              ? `${summary.cpu_utilization_percent}%`
               : null
           }
           percent={summary.cpu_utilization_percent}
           status={summary.cpu_utilization_percent >= 85 ? "warning" : "neutral"}
-          detail={
-            dev?.cpu_model
-              ? `${dev.cpu_model}${
-                  snap?.cpu_temp_celsius === null || snap?.cpu_temp_celsius === undefined
-                    ? " (Run as Admin for CPU °C)"
-                    : ""
-                }`
-              : `${summary.online_devices ?? 0} of ${summary.total_devices ?? 0} hosts online`
-          }
+          detail={dev?.cpu_model || `${summary.online_devices ?? 0} of ${summary.total_devices ?? 0} hosts online`}
         />
         <MetricTile
           label="Memory Usage"
@@ -294,12 +282,8 @@ export function OverviewPage() {
                     .join(" • ") || "Unavailable",
                 ],
                 [
-                  "CPU / GPU / SSD Temps",
-                  `CPU: ${
-                    snap?.cpu_temp_celsius !== null && snap?.cpu_temp_celsius !== undefined
-                      ? `${snap.cpu_temp_celsius.toFixed(1)}°C`
-                      : "Admin req."
-                  } • GPU: ${
+                  "GPU / SSD Temps",
+                  `GPU: ${
                     snap?.gpu_temp_celsius !== null && snap?.gpu_temp_celsius !== undefined
                       ? `${snap.gpu_temp_celsius.toFixed(1)}°C`
                       : "N/A"
