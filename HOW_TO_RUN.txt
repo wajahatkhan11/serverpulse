@@ -1,0 +1,112 @@
+================================================================================
+SERVERPULSE — STEP-BY-STEP RUN & DEMO GUIDE
+Built by Wajahat | GitHub: https://github.com/wajahatkhan11/serverpulse
+================================================================================
+
+NOTE: All commands below are ready to copy and paste into Windows Command Prompt
+(cmd). Keep each terminal window open while using its service.
+
+
+--------------------------------------------------------------------------------
+STEP 1: START LOCAL FASTAPI BACKEND (PORT 8005)
+--------------------------------------------------------------------------------
+Open Command Prompt #1 and run:
+
+    cd /d "C:\Users\wajer danger\Desktop\Semester 7\Dev ops\Devops final"
+    set PYTHONPATH=.
+    .venv\Scripts\uvicorn.exe backend.app.main:app --host 127.0.0.1 --port 8005
+
+Verify in browser:
+    http://127.0.0.1:8005/api/v1/health
+
+
+--------------------------------------------------------------------------------
+STEP 2: START LOCAL REACT WEB DASHBOARD (PORT 3005)
+--------------------------------------------------------------------------------
+Open Command Prompt #2 and run:
+
+    cd /d "C:\Users\wajer danger\Desktop\Semester 7\Dev ops\Devops final\frontend"
+    set REACT_APP_API_BASE_URL=http://127.0.0.1:8005
+    npm.cmd start
+
+Wait until it prints: "Loopback: http://127.0.0.1:3005/"
+
+
+--------------------------------------------------------------------------------
+STEP 3: OPEN & TEST SERVERPULSE DASHBOARD
+--------------------------------------------------------------------------------
+1. Open your browser to:
+       http://127.0.0.1:3005/
+2. Sign in with your account (username: wajahat).
+   (If Target Server Endpoint on the login page shows :8000, click it and set
+    http://127.0.0.1:8005 then click Apply.)
+3. Your PC specs (Intel Core i9, RTX 5070, Samsung NVMe, RAM, OS, IP) load
+   automatically on the System Dashboard.
+4. Click the Dark / Light toggle button in the top-right bar to switch themes.
+5. Check each tab:
+   - Dashboard (live CPU/RAM/Storage/GPU + Detected PC Hardware Specifications)
+   - Devices & Device Details
+   - CPU & GPU (live nvidia-smi telemetry)
+   - Memory
+   - Storage & SMART (real smartctl 7.5 NVMe health, temp, power-on hours, wear)
+   - Network (interfaces + live TCP/UDP sockets)
+   - Processes (running processes + confirmed Terminate + Windows services)
+   - Security Scan (live ClamAV 1.5.5 Quick Scan & Custom Directory Scan)
+   - Alerts & History
+
+
+--------------------------------------------------------------------------------
+STEP 4: START ALL WSL2 DEVOPS & KUBERNETES SERVICES
+--------------------------------------------------------------------------------
+Open Command Prompt #3 and run (keep this window open during your demo):
+
+    wsl -d Ubuntu -u root -- bash -c "systemctl start docker jenkins; docker start sonarqube nexus serverpulse-prometheus serverpulse-grafana serverpulse-control-plane; echo 'All WSL2 services started. Keep this window open.'; sleep infinity"
+
+Wait ~30-45 seconds for SonarQube (:9000) and Nexus (:8081) to finish booting.
+
+
+--------------------------------------------------------------------------------
+STEP 5: OPEN & VERIFY EVERY DEVOPS & KUBERNETES URL
+--------------------------------------------------------------------------------
+  1. Kubernetes ServerPulse App : http://127.0.0.1:30080/
+  2. Kubernetes Backend Health  : http://127.0.0.1:30800/api/v1/health
+  3. Jenkins CI/CD (wajahat)    : http://localhost:8090/
+     -> Pipeline Job            : http://localhost:8090/job/ServerPulse-Pipeline/
+  4. SonarQube Project          : http://localhost:9000/dashboard?id=serverpulse
+  5. Sonatype Nexus 3 Artifacts : http://localhost:8081/#browse/browse:serverpulse-maven
+  6. Prometheus Targets         : http://localhost:9090/targets
+  7. Grafana Dashboard          : http://localhost:3001/d/serverpulse-infra-v1/
+  8. GitHub Repository          : https://github.com/wajahatkhan11/serverpulse
+  9. Tauri Desktop Build (CI)   : https://github.com/wajahatkhan11/serverpulse/actions/workflows/tauri-desktop-build.yml
+
+Check Kubernetes Pods, Services & PVC in Command Prompt #4:
+
+    wsl -d Ubuntu -u root -- /usr/local/bin/kubectl -n serverpulse get pods,svc,pvc
+
+
+--------------------------------------------------------------------------------
+STEP 6: RUN ALL AUTOMATED TESTS (OPTIONAL DEMO VERIFICATION)
+--------------------------------------------------------------------------------
+Open Command Prompt #4 and run:
+
+    cd /d "C:\Users\wajer danger\Desktop\Semester 7\Dev ops\Devops final"
+    set PYTHONPATH=.
+    .venv\Scripts\pytest.exe tests/backend tests/integration tests/e2e -v
+
+Frontend Jest tests:
+    cd /d "C:\Users\wajer danger\Desktop\Semester 7\Dev ops\Devops final\frontend"
+    npm.cmd test
+
+Java Maven Verifier build & JUnit 5 tests:
+    cd /d "C:\Users\wajer danger\Desktop\Semester 7\Dev ops\Devops final\java-component"
+    mvn clean test package
+
+
+--------------------------------------------------------------------------------
+STEP 7: STOP WSL2 SERVICES AFTER DEMO (FREE LAPTOP RAM)
+--------------------------------------------------------------------------------
+1. Press Ctrl+C in Command Prompts #1, #2, and #3.
+2. Run this command to stop heavy DevOps containers and reclaim RAM:
+
+    wsl -d Ubuntu -u root -- bash -c "docker stop sonarqube nexus serverpulse-prometheus serverpulse-grafana serverpulse-control-plane; systemctl stop jenkins docker"
+================================================================================
