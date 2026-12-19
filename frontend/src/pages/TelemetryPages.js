@@ -105,9 +105,13 @@ export function HardwarePage() {
               value={
                 snap?.cpu_temp_celsius !== null && snap?.cpu_temp_celsius !== undefined
                   ? `${snap.cpu_temp_celsius.toFixed(1)} °C`
-                  : "Unavailable"
+                  : "Admin Req."
               }
-              detail="Reported only when OS/driver exposes genuine thermal sensor"
+              detail={
+                snap?.cpu_temp_celsius !== null && snap?.cpu_temp_celsius !== undefined
+                  ? "Live OS/WMI CPU thermal sensor"
+                  : "Run backend as Administrator or start LibreHardwareMonitor for Windows CPU °C"
+              }
             />
             <MetricTile
               label="Host Uptime"
@@ -311,7 +315,7 @@ export function StoragePage() {
 
           <Panel
             title="Physical Drives & SMART Telemetry"
-            subtitle="Physical drive model, media type, SMART health, thermal & sector endurance counters"
+            subtitle="CrystalDiskInfo-style physical drive health, endurance %, temperature, and lifetime host reads/writes"
           >
             {!drives.length ? (
               <EmptyState
@@ -319,70 +323,132 @@ export function StoragePage() {
                 description="Physical disk inventory and SMART status are reported by the host agent."
               />
             ) : (
-              <div className="space-y-3">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs tabular-nums">
-                    <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
-                        <th className="py-2 pr-3 font-medium">Drive</th>
-                        <th className="py-2 px-3 font-medium">Model / Type</th>
-                        <th className="py-2 px-3 font-medium">Capacity</th>
-                        <th className="py-2 px-3 font-medium">Health</th>
-                        <th className="py-2 px-3 font-medium">Temp</th>
-                        <th className="py-2 px-3 font-medium">Power-On Hrs</th>
-                        <th className="py-2 px-3 font-medium">SSD Used</th>
-                        <th className="py-2 px-3 font-medium">Sectors (Realloc/Pend/Uncorr)</th>
-                        <th className="py-2 px-3 font-medium">Total R / W</th>
-                        <th className="py-2 pl-3 font-medium">Source</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {drives.map((dr) => (
-                        <tr key={dr.drive_identifier}>
-                          <td className="py-2 pr-3 font-mono">{dr.drive_identifier}</td>
-                          <td className="py-2 px-3">
-                            <div className="font-medium">{dr.model || "Unknown"}</div>
-                            <div className="text-slate-500 text-[11px]">{dr.media_type || "—"}</div>
-                          </td>
-                          <td className="py-2 px-3">{formatBytes(dr.capacity_bytes)}</td>
-                          <td className="py-2 px-3">
-                            <StatusBadge
-                              status={dr.smart_healthy ? "healthy" : dr.smart_status_text ? "warning" : "unavailable"}
-                              label={dr.smart_status_text || "Unavailable"}
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            {dr.temperature_celsius !== null && dr.temperature_celsius !== undefined
+              <div className="space-y-5">
+                {drives.map((dr) => {
+                  const remainingHealth =
+                    dr.ssd_percent_used !== null && dr.ssd_percent_used !== undefined
+                      ? Math.max(0, Math.min(100, Math.round(100 - Number(dr.ssd_percent_used))))
+                      : null;
+                  const healthLabel =
+                    dr.smart_healthy === false
+                      ? "Caution / Failing"
+                      : remainingHealth !== null
+                      ? `Good — ${remainingHealth}%`
+                      : dr.smart_status_text || "Unavailable";
+                  const healthTone =
+                    dr.smart_healthy === false
+                      ? "critical"
+                      : remainingHealth !== null && remainingHealth < 30
+                      ? "warning"
+                      : "healthy";
+                  const tempTone =
+                    dr.temperature_celsius >= 70
+                      ? "critical"
+                      : dr.temperature_celsius >= 50
+                      ? "warning"
+                      : "healthy";
+
+                  return (
+                    <div
+                      key={dr.drive_identifier}
+                      className="rounded-lg border border-slate-200 dark:border-navy-700 bg-slate-50/70 dark:bg-navy-950/70 p-4 space-y-4"
+                    >
+                      {/* Drive Title Header */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-navy-800">
+                        <div>
+                          <div className="text-sm font-semibold text-black dark:text-white">
+                            {dr.model || dr.drive_identifier}{" "}
+                            <span className="font-normal text-xs text-slate-500 dark:text-slate-400">
+                              ({formatBytes(dr.capacity_bytes)})
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                            Device: {dr.drive_identifier} • Interface: {dr.media_type || "Storage"} • Serial:{" "}
+                            {dr.serial_number || "—"} • Source: {dr.source_tool}
+                          </div>
+                        </div>
+                        <StatusBadge
+                          status={dr.smart_healthy ? "healthy" : dr.smart_healthy === false ? "critical" : "warning"}
+                          label={dr.smart_status_text || "Unavailable"}
+                        />
+                      </div>
+
+                      {/* CrystalDiskInfo Hero Tiles */}
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <MetricTile
+                          label="Overall Drive Health"
+                          value={healthLabel}
+                          percent={remainingHealth}
+                          status={healthTone}
+                          detail={
+                            dr.ssd_percent_used !== null && dr.ssd_percent_used !== undefined
+                              ? `${dr.ssd_percent_used}% endurance used • SMART ${dr.smart_status_text || "OK"}`
+                              : "SMART endurance percentage"
+                          }
+                        />
+                        <MetricTile
+                          label="Drive Temperature"
+                          value={
+                            dr.temperature_celsius !== null && dr.temperature_celsius !== undefined
                               ? `${dr.temperature_celsius} °C`
-                              : "Unavailable"}
-                          </td>
-                          <td className="py-2 px-3">{dr.power_on_hours ?? "Unavailable"}</td>
-                          <td className="py-2 px-3">
-                            {dr.ssd_percent_used !== null && dr.ssd_percent_used !== undefined
-                              ? `${dr.ssd_percent_used}%`
-                              : "Unavailable"}
-                          </td>
-                          <td className="py-2 px-3 font-mono text-[11px]">
-                            {dr.reallocated_sectors ?? "—"} / {dr.pending_sectors ?? "—"} /{" "}
-                            {dr.uncorrectable_errors ?? "—"}
-                          </td>
-                          <td className="py-2 px-3 text-[11px]">
-                            {dr.total_bytes_read !== null && dr.total_bytes_read !== undefined
-                              ? `${formatBytes(dr.total_bytes_read)} / ${formatBytes(dr.total_bytes_written)}`
-                              : "Unavailable"}
-                          </td>
-                          <td className="py-2 pl-3 font-mono text-[11px]">{dr.source_tool}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {drives.some((d) => d.permission_note) && (
-                  <div className="p-2.5 rounded bg-slate-100 dark:bg-surface-850 text-[11px] text-slate-600 dark:text-slate-400">
-                    <strong>SMART Permission Note:</strong>{" "}
-                    {drives.find((d) => d.permission_note)?.permission_note}
-                  </div>
-                )}
+                              : "Unavailable"
+                          }
+                          percent={
+                            dr.temperature_celsius !== null && dr.temperature_celsius !== undefined
+                              ? Math.min(100, Math.round((dr.temperature_celsius / 85) * 100))
+                              : null
+                          }
+                          status={tempTone}
+                          detail="NVMe / SATA thermal sensor (safe < 60 °C)"
+                        />
+                        <MetricTile
+                          label="Total Host Reads"
+                          value={
+                            dr.total_bytes_read !== null && dr.total_bytes_read !== undefined
+                              ? formatBytes(dr.total_bytes_read)
+                              : "Unavailable"
+                          }
+                          detail="Lifetime cumulative bytes read"
+                        />
+                        <MetricTile
+                          label="Total Host Writes"
+                          value={
+                            dr.total_bytes_written !== null && dr.total_bytes_written !== undefined
+                              ? formatBytes(dr.total_bytes_written)
+                              : "Unavailable"
+                          }
+                          detail="Lifetime cumulative bytes written"
+                        />
+                      </div>
+
+                      {/* Detailed SMART Register Table */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs tabular-nums">
+                        {[
+                          ["Power-On Hours", dr.power_on_hours !== null && dr.power_on_hours !== undefined ? `${Number(dr.power_on_hours).toLocaleString()} hrs` : "Unavailable"],
+                          ["SSD Wear Used", dr.ssd_percent_used !== null && dr.ssd_percent_used !== undefined ? `${dr.ssd_percent_used}%` : "Unavailable"],
+                          ["Remaining Life", remainingHealth !== null ? `${remainingHealth}%` : "Unavailable"],
+                          ["Reallocated Sectors", dr.reallocated_sectors ?? "N/A (NVMe)"],
+                          ["Pending Sectors", dr.pending_sectors ?? "N/A (NVMe)"],
+                          ["Media / Uncorr. Errors", dr.uncorrectable_errors ?? 0],
+                        ].map(([k, v]) => (
+                          <div
+                            key={k}
+                            className="rounded border border-slate-200 dark:border-navy-800 bg-white dark:bg-surface-900 px-3 py-2"
+                          >
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">{k}</div>
+                            <div className="mt-0.5 font-semibold text-black dark:text-white">{v}</div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {dr.permission_note && (
+                        <div className="p-2.5 rounded bg-slate-100 dark:bg-surface-850 text-[11px] text-slate-600 dark:text-slate-400">
+                          <strong>SMART Permission Note:</strong> {dr.permission_note}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </Panel>
