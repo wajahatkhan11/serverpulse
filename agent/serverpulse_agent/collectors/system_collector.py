@@ -193,12 +193,63 @@ class SystemTelemetryCollector:
                 pass
 
         if platform.system() == "Windows":
+            http_temp = self._probe_lhm_http_cpu_temperature()
+            if http_temp is not None:
+                return http_temp
             now_mono = time.monotonic()
             if (now_mono - self._last_temp_probe_time) >= 10.0:
                 self._cached_win_cpu_temp = self._probe_windows_cpu_temperature()
                 self._last_temp_probe_time = now_mono
             return self._cached_win_cpu_temp
 
+        return None
+
+    def _probe_lhm_http_cpu_temperature(self) -> float | None:
+        """Read genuine CPU package temperature from LibreHardwareMonitor Remote Web Server (:8085/data.json)."""
+        import urllib.request
+
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8085/data.json", timeout=0.6) as resp:
+                tree = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        except Exception:
+            return None
+
+        def _parse_celsius(val_str: str) -> float | None:
+            if not val_str:
+                return None
+            cleaned = val_str.replace("°C", "").replace("C", "").replace(",", ".").strip()
+            try:
+                v = float(cleaned.split()[0])
+                return round(v, 1) if 5.0 <= v <= 130.0 else None
+            except Exception:
+                return None
+
+        preferred: list[float] = []
+        fallback: list[float] = []
+
+        def _walk(node: dict[str, Any], in_cpu: bool, in_temp: bool) -> None:
+            text = str(node.get("Text") or "")
+            tl = text.lower()
+            now_cpu = in_cpu or ("intel" in tl or "amd" in tl or "ryzen" in tl or "core(" in tl or "cpu" in tl)
+            now_temp = in_temp or (tl == "temperatures")
+            val_str = str(node.get("Value") or "")
+            if now_cpu and now_temp and "°c" in val_str.lower():
+                parsed = _parse_celsius(val_str)
+                if parsed is not None:
+                    if any(k in tl for k in ("package", "core average", "core max", "tctl", "tdie", "cpu")):
+                        preferred.append(parsed)
+                    else:
+                        fallback.append(parsed)
+            for child in node.get("Children") or []:
+                if isinstance(child, dict):
+                    _walk(child, now_cpu, now_temp)
+
+        if isinstance(tree, dict):
+            _walk(tree, False, False)
+        if preferred:
+            return preferred[0]
+        if fallback:
+            return fallback[0]
         return None
 
     def _probe_windows_cpu_temperature(self) -> float | None:
