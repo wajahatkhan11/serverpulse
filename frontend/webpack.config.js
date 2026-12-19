@@ -16,6 +16,13 @@ module.exports = (_env, argv) => {
     resolve: {
       extensions: [".js", ".jsx", ".json"],
     },
+    optimization: {
+      minimize: false,
+      splitChunks: false,
+    },
+    performance: {
+      hints: false,
+    },
     module: {
       rules: [
         {
