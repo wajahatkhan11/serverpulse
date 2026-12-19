@@ -55,7 +55,8 @@ export function AuthProvider({ children }) {
       setDevices(list);
       setSelectedDeviceId((prev) => {
         if (prev && list.some((d) => d.id === prev)) return prev;
-        return list.length > 0 ? list[0].id : "";
+        const firstOnline = list.find((d) => d.status === "online");
+        return firstOnline ? firstOnline.id : list.length > 0 ? list[0].id : "";
       });
       return list;
     } catch (_err) {

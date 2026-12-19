@@ -1,0 +1,45 @@
+Name:               serverpulse-backend
+Namespace:          serverpulse
+CreationTimestamp:  Sat, 19 Dec 2026 15:45:01 +0500
+Labels:             app=serverpulse-backend
+Annotations:        deployment.kubernetes.io/revision: 2
+Selector:           app=serverpulse-backend
+Replicas:           1 desired | 1 updated | 1 total | 1 available | 0 unavailable
+StrategyType:       Recreate
+MinReadySeconds:    0
+Pod Template:
+  Labels:       app=serverpulse-backend
+  Annotations:  prometheus.io/path: /metrics
+                prometheus.io/port: 8000
+                prometheus.io/scrape: true
+  Containers:
+   backend:
+    Image:      serverpulse-backend:1.0.2
+    Port:       8000/TCP
+    Host Port:  0/TCP
+    Limits:
+      cpu:     500m
+      memory:  512Mi
+    Requests:
+      cpu:      100m
+      memory:   128Mi
+    Liveness:   http-get http://:8000/api/v1/health delay=15s timeout=5s period=20s #success=1 #failure=3
+    Readiness:  http-get http://:8000/api/v1/health delay=5s timeout=4s period=10s #success=1 #failure=3
+    Environment Variables from:
+      serverpulse-config   ConfigMap  Optional: false
+      serverpulse-secrets  Secret     Optional: false
+    Environment:           <none>
+    Mounts:
+      /data from sqlite-storage (rw)
+  Volumes:
+   sqlite-storage:
+    Type:          PersistentVolumeClaim (a reference to a PersistentVolumeClaim in the same namespace)
+    ClaimName:     serverpulse-sqlite-pvc
+    ReadOnly:      false
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      True    MinimumReplicasAvailable
+  Progressing    True    NewReplicaSetAvailable

@@ -1,0 +1,4 @@
+NAME                                    READY   STATUS    RESTARTS   AGE   IP            NODE                        NOMINATED NODE   READINESS GATES
+serverpulse-backend-59bd85dbbf-vlhjp    1/1     Running   0          68s   10.244.0.9    serverpulse-control-plane   <none>           <none>
+serverpulse-frontend-7d579dd875-fpdk5   1/1     Running   0          57s   10.244.0.10   serverpulse-control-plane   <none>           <none>
+serverpulse-frontend-7d579dd875-hn9x5   1/1     Running   0          68s   10.244.0.8    serverpulse-control-plane   <none>           <none>

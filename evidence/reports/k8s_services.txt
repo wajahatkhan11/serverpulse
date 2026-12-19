@@ -1,0 +1,10 @@
+NAME                           TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
+service/serverpulse-backend    NodePort   10.96.165.167   <none>        8000:30800/TCP   68s
+service/serverpulse-frontend   NodePort   10.96.74.19     <none>        80:30080/TCP     68s
+
+NAME                                   READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/serverpulse-backend    1/1     1            1           68s
+deployment.apps/serverpulse-frontend   2/2     2            2           68s
+
+NAME                                           STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/serverpulse-sqlite-pvc   Bound    pvc-301a7f9e-4f40-4dd2-960f-83a9115fbe75   1Gi        RWO            standard       <unset>                 68s
