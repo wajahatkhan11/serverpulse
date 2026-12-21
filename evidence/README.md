@@ -59,4 +59,10 @@ Every screenshot in [screenshots/](screenshots/) is a **genuine capture** taken 
 | 33 | [33_application_health_checks.png](screenshots/33_application_health_checks.png) | Live `/api/v1/health` JSON (`:8000` & K8s `:30800`) + Java verifier CLI `[PASS]` | **PASS** |
 | 34 | [34_listening_ports_output.png](screenshots/34_listening_ports_output.png) | Actual Windows `Get-NetTCPConnection` & WSL2 `ss -tlnp` listening ports | **PASS** |
 | 35 | [35_application_browser_url.png](screenshots/35_application_browser_url.png) | Live Kubernetes-deployed ServerPulse SPA accessed at `http://127.0.0.1:30080/` | **PASS** |
-| 36 | [36_service_verification.png](screenshots/36_service_verification.png) | End-to-end HTTP `200` verification matrix across all 9 active endpoints | **PASS** |
+| 36 | [36_service_verification.png](screenshots/36_service_verification.png) | Real Windows Terminal live HTTP `200` verification across Kubernetes Frontend, Backend, Metrics, Prometheus & Grafana | **PASS** |
+| 37 | [37_jenkins_auto_triggered_pipeline.png](screenshots/37_jenkins_auto_triggered_pipeline.png) | Live Jenkins `ServerPulse-Pipeline` Stage View showing auto-triggered Build `#5` GREEN (22 passed, 0 failed) & SonarQube Quality Gate `Passed` | **PASS** |
+| 38 | [38_jenkins_scm_trigger_build5.png](screenshots/38_jenkins_scm_trigger_build5.png) | Live Jenkins Build `#5` detail proving **`Started by an SCM change`** for GitHub commit `e039a4f` by `Wajahat` | **PASS** |
+| 39 | [39_kubernetes_hpa_live.png](screenshots/39_kubernetes_hpa_live.png) | Real Windows Terminal `kubectl -n serverpulse describe hpa serverpulse-frontend-hpa` showing live CPU `2%/70%`, Memory `36%/80%`, `ScalingActive: True (ValidMetricFound)` | **PASS** |
+| 40 | [40_kubernetes_terminal_overview.png](screenshots/40_kubernetes_terminal_overview.png) | Real Windows Terminal `kubectl get nodes`, `kubectl -n serverpulse get hpa,pods,svc`, `top pods`, and `docker ps` running in Docker Desktop | **PASS** |
+
+> **Note:** All 16 terminal evidence screenshots (`12`, `17`, `21`–`24`, `28`–`34`, `36`, `39`, `40`) were executed live inside Windows Terminal (`powershell.exe`) and captured directly from the native terminal window.
