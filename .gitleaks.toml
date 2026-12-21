@@ -1,0 +1,10 @@
+title = "ServerPulse Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist Docker layer SHA256 hashes inside archived Trivy JSON scan reports"
+paths = [
+  '''^evidence/reports/trivy-backend-image\.json$'''
+]
