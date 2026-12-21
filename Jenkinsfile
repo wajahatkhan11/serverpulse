@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    triggers {
+        // Automatically polls GitHub main every minute and triggers CI/CD on new pushes
+        pollSCM('* * * * *')
+    }
+
     tools {
         maven 'maven3'
     }
@@ -250,6 +255,7 @@ pipeline {
                     kubectl apply -f kubernetes/04-backend-deployment.yaml
                     kubectl apply -f kubernetes/05-frontend-deployment.yaml
                     kubectl apply -f kubernetes/06-services.yaml
+                    kubectl apply -f kubernetes/07-hpa.yaml
 
                     kubectl -n ${K8S_NAMESPACE} set image deployment/serverpulse-backend backend=${BACKEND_IMAGE}
                     kubectl -n ${K8S_NAMESPACE} set image deployment/serverpulse-frontend frontend=${FRONTEND_IMAGE}
@@ -264,6 +270,7 @@ pipeline {
                     kubectl -n ${K8S_NAMESPACE} rollout status deployment/serverpulse-frontend --timeout=120s
                     kubectl -n ${K8S_NAMESPACE} get pods -o wide
                     kubectl -n ${K8S_NAMESPACE} get svc
+                    kubectl -n ${K8S_NAMESPACE} get hpa
                     java -jar java-component/target/serverpulse-deployment-verifier-1.0.0.jar --base-url ${K8S_BACKEND_URL} --mode health
                     curl -fsS http://127.0.0.1:30080/ | head -n 5
                 '''
