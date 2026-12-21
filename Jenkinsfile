@@ -109,7 +109,7 @@ pipeline {
         stage('6. Frontend Tests') {
             steps {
                 dir('frontend') {
-                    sh 'npm test'
+                    sh 'npm test -- --coverage --coverageReporters=lcov'
                 }
             }
         }
