@@ -239,8 +239,10 @@ pipeline {
         stage('13. Kubernetes Deployment') {
             steps {
                 sh '''
-                    kind load docker-image ${BACKEND_IMAGE} --name serverpulse
-                    kind load docker-image ${FRONTEND_IMAGE} --name serverpulse
+                    if command -v kind >/dev/null 2>&1 && kind get clusters 2>/dev/null | grep -qx "serverpulse"; then
+                        kind load docker-image ${BACKEND_IMAGE} --name serverpulse
+                        kind load docker-image ${FRONTEND_IMAGE} --name serverpulse
+                    fi
 
                     kubectl apply -f kubernetes/00-namespace.yaml
                     kubectl apply -f kubernetes/01-configmap.yaml
