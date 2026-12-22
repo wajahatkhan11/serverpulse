@@ -64,5 +64,6 @@ Every screenshot in [screenshots/](screenshots/) is a **genuine capture** taken 
 | 38 | [38_jenkins_scm_trigger_build5.png](screenshots/38_jenkins_scm_trigger_build5.png) | Live Jenkins Build `#5` detail proving **`Started by an SCM change`** for GitHub commit `e039a4f` by `Wajahat` | **PASS** |
 | 39 | [39_kubernetes_hpa_live.png](screenshots/39_kubernetes_hpa_live.png) | Real Windows Terminal `kubectl -n serverpulse describe hpa serverpulse-frontend-hpa` showing live CPU `2%/70%`, Memory `36%/80%`, `ScalingActive: True (ValidMetricFound)` | **PASS** |
 | 40 | [40_kubernetes_terminal_overview.png](screenshots/40_kubernetes_terminal_overview.png) | Real Windows Terminal `kubectl get nodes`, `kubectl -n serverpulse get hpa,pods,svc`, `top pods`, and `docker ps` running in Docker Desktop | **PASS** |
+| 41 | [41_jenkins_build9_success.png](screenshots/41_jenkins_build9_success.png) | Live Jenkins Build `#9` (`Started by an SCM change`, `65bf1c0`) — all 15/15 stages **`SUCCESS`** (`291.6s`) | **PASS** |
 
 > **Note:** All 16 terminal evidence screenshots (`12`, `17`, `21`–`24`, `28`–`34`, `36`, `39`, `40`) were executed live inside Windows Terminal (`powershell.exe`) and captured directly from the native terminal window.
